@@ -2,15 +2,22 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 
 // Import views
-import Login from '../views/Login.vue'
-import Register from '../views/Register.vue'
-import Dashboard from '../views/Dashboard.vue'
-import Clients from '../views/Clients.vue'
-import ClientForm from '../views/ClientForm.vue'
-import Invoices from '../views/Invoices.vue'
-import InvoiceForm from '../views/InvoiceForm.vue'
-import Users from '../views/Users.vue'
-import UserForm from '../views/UserForm.vue'
+import Login from '../views/auth/Login.vue'
+import Register from '../views/auth/Register.vue'
+
+// Layout
+import AppLayout from '../components/layout/AppLayout.vue'
+
+// Dashboard
+import Dashboard from '../views/dashboard/Dashboard.vue'
+
+// Clients
+import ClientsList from '../views/clients/ClientsList.vue'
+import ClientForm from '../views/clients/ClientForm.vue'
+
+// Invoices
+import InvoicesList from '../views/invoices/InvoicesList.vue'
+import InvoiceForm from '../views/invoices/InvoiceForm.vue'
 
 const routes = [
   {
@@ -29,65 +36,66 @@ const routes = [
     component: Register,
     meta: { requiresGuest: true }
   },
+  // Protected routes with layout
   {
-    path: '/dashboard',
-    name: 'Dashboard',
-    component: Dashboard,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/clients',
-    name: 'Clients',
-    component: Clients,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/clients/create',
-    name: 'CreateClient',
-    component: ClientForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/clients/:id/edit',
-    name: 'EditClient',
-    component: ClientForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/invoices',
-    name: 'Invoices',
-    component: Invoices,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/invoices/create',
-    name: 'CreateInvoice',
-    component: InvoiceForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/invoices/:id/edit',
-    name: 'EditInvoice',
-    component: InvoiceForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/users',
-    name: 'Users',
-    component: Users,
-    meta: { requiresAuth: true, requiresAdmin: true }
-  },
-  {
-    path: '/users/create',
-    name: 'CreateUser',
-    component: UserForm,
-    meta: { requiresAuth: true, requiresAdmin: true }
-  },
-  {
-    path: '/users/:id/edit',
-    name: 'EditUser',
-    component: UserForm,
-    meta: { requiresAuth: true, requiresAdmin: true }
+    path: '/',
+    component: AppLayout,
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: 'dashboard',
+        name: 'Dashboard',
+        component: Dashboard
+      },
+      // Clients routes
+      {
+        path: 'clients',
+        name: 'ClientsList',
+        component: ClientsList
+      },
+      {
+        path: 'clients/create',
+        name: 'CreateClient',
+        component: ClientForm
+      },
+      {
+        path: 'clients/:id/edit',
+        name: 'EditClient',
+        component: ClientForm
+      },
+      {
+        path: 'clients/:id',
+        name: 'ClientDetail',
+        component: () => import('../views/clients/ClientDetail.vue')
+      },
+      // Invoices routes
+      {
+        path: 'invoices',
+        name: 'InvoicesList',
+        component: InvoicesList
+      },
+      {
+        path: 'invoices/create',
+        name: 'CreateInvoice',
+        component: InvoiceForm
+      },
+      {
+        path: 'invoices/:id/edit',
+        name: 'EditInvoice',
+        component: InvoiceForm
+      },
+      {
+        path: 'invoices/:id',
+        name: 'InvoiceDetail',
+        component: () => import('../views/invoices/InvoiceDetail.vue')
+      },
+      // Profile route
+      {
+        path: 'profile',
+        name: 'UserProfile',
+        component: () => import('../views/auth/UserProfile.vue')
+      }
+    ]
   }
 ]
 

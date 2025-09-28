@@ -78,6 +78,56 @@ class Invoice extends Model
     }
 
     /**
+     * Get the items for the invoice.
+     */
+    public function items()
+    {
+        return $this->hasMany(InvoiceItem::class);
+    }
+
+    /**
+     * Get the attachments for the invoice.
+     */
+    public function attachments()
+    {
+        return $this->hasMany(InvoiceAttachment::class);
+    }
+
+    /**
+     * Get the primary attachment for the invoice.
+     */
+    public function primaryAttachment()
+    {
+        return $this->hasOne(InvoiceAttachment::class)->where('is_primary', true);
+    }
+
+    /**
+     * Calculate totals based on items.
+     */
+    public function calculateTotals(): array
+    {
+        $subtotal = $this->items->sum('subtotal');
+        $taxAmount = $this->items->sum('tax_amount');
+        $total = $subtotal + $taxAmount;
+
+        return [
+            'subtotal' => round($subtotal, 2),
+            'tax_amount' => round($taxAmount, 2),
+            'total_amount' => round($total, 2),
+        ];
+    }
+
+    /**
+     * Update invoice status based on due date.
+     */
+    public function updateStatus(): void
+    {
+        if ($this->status === 'sent' && $this->due_date < now()) {
+            $this->update(['status' => 'overdue']);
+        }
+    }
+
+    /**
      * Generate a unique invoice number.
      */
     public static function generateInvoiceNumber(): string

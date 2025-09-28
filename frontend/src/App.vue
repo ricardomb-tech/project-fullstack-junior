@@ -1,33 +1,22 @@
 <template>
   <div id="app">
-    <Navbar v-if="isAuthenticated" />
-    <main :class="{ 'container-fluid': isAuthenticated, 'container': !isAuthenticated }">
-      <router-view />
-    </main>
+    <router-view />
   </div>
 </template>
 
 <script>
-import { computed } from 'vue'
+import { onMounted } from 'vue'
 import { useAuthStore } from './stores/auth'
-import Navbar from './components/Navbar.vue'
 
 export default {
   name: 'App',
-  components: {
-    Navbar
-  },
   setup() {
     const authStore = useAuthStore()
     
-    // Check if user is authenticated on app load
-    authStore.checkAuth()
-    
-    const isAuthenticated = computed(() => authStore.isAuthenticated)
-    
-    return {
-      isAuthenticated
-    }
+    onMounted(() => {
+      // Initialize authentication on app load
+      authStore.initializeAuth()
+    })
   }
 }
 </script>

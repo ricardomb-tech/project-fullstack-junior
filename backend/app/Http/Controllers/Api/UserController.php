@@ -17,12 +17,7 @@ class UserController extends Controller
     {
         $this->userService = $userService;
         // Only admin users can access user management
-        $this->middleware(function ($request, $next) {
-            if (!$request->user()->isAdmin()) {
-                return response()->json(['message' => 'Access denied'], 403);
-            }
-            return $next($request);
-        });
+        $this->middleware('admin');
     }
 
     /**
@@ -30,12 +25,22 @@ class UserController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $filters = $request->only(['search', 'role', 'is_active']);
-        $perPage = $request->get('per_page', 15);
+        try {
+            $filters = $request->only(['search', 'role', 'is_active']);
+            $perPage = $request->get('per_page', 15);
 
-        $users = $this->userService->getAll($filters, $perPage);
+            $users = $this->userService->getAll($filters, $perPage);
 
-        return response()->json($users);
+            return response()->json([
+                'message' => 'Usuarios obtenidos exitosamente',
+                'data' => $users
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener los usuarios',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -43,12 +48,19 @@ class UserController extends Controller
      */
     public function store(UserRequest $request): JsonResponse
     {
-        $user = $this->userService->create($request->validated());
+        try {
+            $user = $this->userService->create($request->validated());
 
-        return response()->json([
-            'message' => 'User created successfully',
-            'user' => $user
-        ], 201);
+            return response()->json([
+                'message' => 'Usuario creado exitosamente',
+                'data' => $user
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al crear el usuario',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -56,9 +68,19 @@ class UserController extends Controller
      */
     public function show(User $user): JsonResponse
     {
-        $userWithInvoices = $this->userService->getWithInvoices($user->id);
+        try {
+            $userWithInvoices = $this->userService->getWithInvoices($user->id);
 
-        return response()->json($userWithInvoices);
+            return response()->json([
+                'message' => 'Usuario obtenido exitosamente',
+                'data' => $userWithInvoices
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener el usuario',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -66,12 +88,19 @@ class UserController extends Controller
      */
     public function update(UserRequest $request, User $user): JsonResponse
     {
-        $updatedUser = $this->userService->update($user, $request->validated());
+        try {
+            $updatedUser = $this->userService->update($user, $request->validated());
 
-        return response()->json([
-            'message' => 'User updated successfully',
-            'user' => $updatedUser
-        ]);
+            return response()->json([
+                'message' => 'Usuario actualizado exitosamente',
+                'data' => $updatedUser
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al actualizar el usuario',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -79,23 +108,30 @@ class UserController extends Controller
      */
     public function destroy(User $user): JsonResponse
     {
-        if ($user->id === auth()->id()) {
+        try {
+            if ($user->id === auth()->id()) {
+                return response()->json([
+                    'message' => 'No puedes eliminar tu propia cuenta'
+                ], 400);
+            }
+
+            if ($user->invoices()->exists()) {
+                return response()->json([
+                    'message' => 'No se puede eliminar un usuario con facturas existentes'
+                ], 400);
+            }
+
+            $this->userService->delete($user);
+
             return response()->json([
-                'message' => 'Cannot delete your own account'
-            ], 400);
-        }
-
-        if ($user->invoices()->exists()) {
+                'message' => 'Usuario eliminado exitosamente'
+            ]);
+        } catch (\Exception $e) {
             return response()->json([
-                'message' => 'Cannot delete user with existing invoices'
-            ], 400);
+                'message' => 'Error al eliminar el usuario',
+                'error' => $e->getMessage()
+            ], 500);
         }
-
-        $this->userService->delete($user);
-
-        return response()->json([
-            'message' => 'User deleted successfully'
-        ]);
     }
 
     /**
@@ -103,18 +139,25 @@ class UserController extends Controller
      */
     public function toggleStatus(User $user): JsonResponse
     {
-        if ($user->id === auth()->id()) {
+        try {
+            if ($user->id === auth()->id()) {
+                return response()->json([
+                    'message' => 'No puedes cambiar tu propio estado'
+                ], 400);
+            }
+
+            $updatedUser = $this->userService->toggleStatus($user);
+
             return response()->json([
-                'message' => 'Cannot change your own status'
-            ], 400);
+                'message' => 'Estado del usuario actualizado exitosamente',
+                'data' => $updatedUser
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al cambiar el estado del usuario',
+                'error' => $e->getMessage()
+            ], 500);
         }
-
-        $updatedUser = $this->userService->toggleStatus($user);
-
-        return response()->json([
-            'message' => 'User status updated successfully',
-            'user' => $updatedUser
-        ]);
     }
 
     /**
@@ -122,16 +165,28 @@ class UserController extends Controller
      */
     public function changePassword(Request $request, User $user): JsonResponse
     {
-        $request->validate([
-            'password' => 'required|string|min:6|confirmed'
-        ]);
+        try {
+            $request->validate([
+                'password' => 'required|string|min:6|confirmed'
+            ]);
 
-        $updatedUser = $this->userService->changePassword($user, $request->password);
+            $updatedUser = $this->userService->changePassword($user, $request->password);
 
-        return response()->json([
-            'message' => 'Password changed successfully',
-            'user' => $updatedUser
-        ]);
+            return response()->json([
+                'message' => 'Contraseña cambiada exitosamente',
+                'data' => $updatedUser
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'message' => 'Datos de validación incorrectos',
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al cambiar la contraseña',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -139,8 +194,18 @@ class UserController extends Controller
      */
     public function statistics(User $user): JsonResponse
     {
-        $statistics = $this->userService->getUserStatistics($user);
+        try {
+            $statistics = $this->userService->getUserStatistics($user);
 
-        return response()->json($statistics);
+            return response()->json([
+                'message' => 'Estadísticas del usuario obtenidas exitosamente',
+                'data' => $statistics
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener las estadísticas del usuario',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 }

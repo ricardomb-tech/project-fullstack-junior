@@ -1,11 +1,11 @@
 import { defineStore } from 'pinia'
-import axios from 'axios'
+import { authService } from '../services/authService'
 import router from '../router'
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
-    user: null,
-    token: localStorage.getItem('token') || null,
+    user: authService.getStoredUser(),
+    token: authService.getStoredToken(),
     loading: false,
     error: null
   }),
@@ -14,7 +14,8 @@ export const useAuthStore = defineStore('auth', {
     isAuthenticated: (state) => !!state.token,
     isAdmin: (state) => state.user?.role === 'admin',
     userName: (state) => state.user?.name || '',
-    userEmail: (state) => state.user?.email || ''
+    userEmail: (state) => state.user?.email || '',
+    userRole: (state) => state.user?.role || 'user'
   },
 
   actions: {
@@ -23,19 +24,16 @@ export const useAuthStore = defineStore('auth', {
         this.loading = true
         this.error = null
         
-        const response = await axios.post('/api/auth/login', credentials)
+        const response = await authService.login(credentials)
         
         this.token = response.data.token
         this.user = response.data.user
         
-        localStorage.setItem('token', this.token)
-        axios.defaults.headers.common['Authorization'] = `Bearer ${this.token}`
-        
         router.push('/dashboard')
         
-        return response.data
+        return response
       } catch (error) {
-        this.error = error.response?.data?.message || 'Login failed'
+        this.error = error.message || 'Error al iniciar sesión'
         throw error
       } finally {
         this.loading = false
@@ -47,19 +45,16 @@ export const useAuthStore = defineStore('auth', {
         this.loading = true
         this.error = null
         
-        const response = await axios.post('/api/auth/register', userData)
+        const response = await authService.register(userData)
         
         this.token = response.data.token
         this.user = response.data.user
         
-        localStorage.setItem('token', this.token)
-        axios.defaults.headers.common['Authorization'] = `Bearer ${this.token}`
-        
         router.push('/dashboard')
         
-        return response.data
+        return response
       } catch (error) {
-        this.error = error.response?.data?.message || 'Registration failed'
+        this.error = error.message || 'Error al registrar usuario'
         throw error
       } finally {
         this.loading = false
@@ -68,17 +63,14 @@ export const useAuthStore = defineStore('auth', {
 
     async logout() {
       try {
-        if (this.token) {
-          await axios.post('/api/auth/logout')
-        }
+        this.loading = true
+        await authService.logout()
       } catch (error) {
         console.error('Logout error:', error)
       } finally {
         this.token = null
         this.user = null
-        
-        localStorage.removeItem('token')
-        delete axios.defaults.headers.common['Authorization']
+        this.loading = false
         
         router.push('/login')
       }
@@ -88,19 +80,30 @@ export const useAuthStore = defineStore('auth', {
       try {
         if (!this.token) return
         
-        const response = await axios.get('/api/auth/user')
-        this.user = response.data.user
+        const response = await authService.getCurrentUser()
+        this.user = response.data
         
-        return response.data.user
+        return response.data
       } catch (error) {
         console.error('Fetch user error:', error)
         this.logout()
       }
     },
 
-    checkAuth() {
-      if (this.token) {
-        axios.defaults.headers.common['Authorization'] = `Bearer ${this.token}`
+    async refreshToken() {
+      try {
+        const response = await authService.refreshToken()
+        this.token = response.data.token
+        return response
+      } catch (error) {
+        console.error('Refresh token error:', error)
+        this.logout()
+        throw error
+      }
+    },
+
+    initializeAuth() {
+      if (this.token && !this.user) {
         this.fetchUser()
       }
     },

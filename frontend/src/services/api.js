@@ -1,12 +1,18 @@
 import axios from 'axios'
 
-// Set base URL for API calls
-axios.defaults.baseURL = 'http://localhost:8000'
+// Create axios instance
+const api = axios.create({
+  baseURL: 'http://localhost:8000/api',
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json'
+  }
+})
 
-// Add request interceptor to include auth token
-axios.interceptors.request.use(
+// Request interceptor to add auth token
+api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem('auth_token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
@@ -17,18 +23,17 @@ axios.interceptors.request.use(
   }
 )
 
-// Add response interceptor to handle errors
-axios.interceptors.response.use(
+// Response interceptor to handle errors
+api.interceptors.response.use(
   (response) => {
     return response
   },
   (error) => {
     if (error.response?.status === 401) {
-      // Token expired or invalid, clear auth data
-      localStorage.removeItem('token')
-      delete axios.defaults.headers.common['Authorization']
-      
-      // Redirect to login if not already there
+      // Token expired or invalid
+      localStorage.removeItem('auth_token')
+      localStorage.removeItem('user')
+      // Use router to navigate instead of direct window location
       if (window.location.pathname !== '/login') {
         window.location.href = '/login'
       }
@@ -37,4 +42,4 @@ axios.interceptors.response.use(
   }
 )
 
-export default axios
+export default api

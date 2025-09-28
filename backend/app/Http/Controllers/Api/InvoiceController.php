@@ -23,12 +23,22 @@ class InvoiceController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $filters = $request->only(['search', 'status', 'client_id', 'user_id', 'date_from', 'date_to']);
-        $perPage = $request->get('per_page', 15);
+        try {
+            $filters = $request->only(['search', 'status', 'client_id', 'user_id', 'date_from', 'date_to']);
+            $perPage = $request->get('per_page', 15);
 
-        $invoices = $this->invoiceService->getAll($filters, $perPage);
+            $invoices = $this->invoiceService->getAll($filters, $perPage);
 
-        return response()->json($invoices);
+            return response()->json([
+                'message' => 'Facturas obtenidas exitosamente',
+                'data' => $invoices
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener las facturas',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -36,12 +46,19 @@ class InvoiceController extends Controller
      */
     public function store(InvoiceRequest $request): JsonResponse
     {
-        $invoice = $this->invoiceService->create($request->validated(), $request->user());
+        try {
+            $invoice = $this->invoiceService->create($request->validated(), $request->user());
 
-        return response()->json([
-            'message' => 'Invoice created successfully',
-            'invoice' => $invoice->load(['client', 'user'])
-        ], 201);
+            return response()->json([
+                'message' => 'Factura creada exitosamente',
+                'data' => $invoice->load(['client', 'user', 'items', 'attachments'])
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al crear la factura',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -49,9 +66,19 @@ class InvoiceController extends Controller
      */
     public function show(Invoice $invoice): JsonResponse
     {
-        $invoiceWithRelations = $this->invoiceService->getWithRelations($invoice->id);
+        try {
+            $invoiceWithRelations = $this->invoiceService->getWithRelations($invoice->id);
 
-        return response()->json($invoiceWithRelations);
+            return response()->json([
+                'message' => 'Factura obtenida exitosamente',
+                'data' => $invoiceWithRelations
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener la factura',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -59,12 +86,19 @@ class InvoiceController extends Controller
      */
     public function update(InvoiceRequest $request, Invoice $invoice): JsonResponse
     {
-        $updatedInvoice = $this->invoiceService->update($invoice, $request->validated());
+        try {
+            $updatedInvoice = $this->invoiceService->update($invoice, $request->validated());
 
-        return response()->json([
-            'message' => 'Invoice updated successfully',
-            'invoice' => $updatedInvoice->load(['client', 'user'])
-        ]);
+            return response()->json([
+                'message' => 'Factura actualizada exitosamente',
+                'data' => $updatedInvoice->load(['client', 'user', 'items', 'attachments'])
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al actualizar la factura',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -72,17 +106,24 @@ class InvoiceController extends Controller
      */
     public function destroy(Invoice $invoice): JsonResponse
     {
-        if ($invoice->status === 'paid') {
+        try {
+            if ($invoice->status === 'paid') {
+                return response()->json([
+                    'message' => 'No se pueden eliminar facturas pagadas'
+                ], 400);
+            }
+
+            $this->invoiceService->delete($invoice);
+
             return response()->json([
-                'message' => 'Cannot delete paid invoices'
-            ], 400);
+                'message' => 'Factura eliminada exitosamente'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al eliminar la factura',
+                'error' => $e->getMessage()
+            ], 500);
         }
-
-        $this->invoiceService->delete($invoice);
-
-        return response()->json([
-            'message' => 'Invoice deleted successfully'
-        ]);
     }
 
     /**
@@ -90,16 +131,28 @@ class InvoiceController extends Controller
      */
     public function changeStatus(Request $request, Invoice $invoice): JsonResponse
     {
-        $request->validate([
-            'status' => 'required|in:draft,sent,paid,overdue,cancelled'
-        ]);
+        try {
+            $request->validate([
+                'status' => 'required|in:draft,sent,paid,overdue,cancelled'
+            ]);
 
-        $updatedInvoice = $this->invoiceService->changeStatus($invoice, $request->status);
+            $updatedInvoice = $this->invoiceService->changeStatus($invoice, $request->status);
 
-        return response()->json([
-            'message' => 'Invoice status updated successfully',
-            'invoice' => $updatedInvoice->load(['client', 'user'])
-        ]);
+            return response()->json([
+                'message' => 'Estado de la factura actualizado exitosamente',
+                'data' => $updatedInvoice->load(['client', 'user', 'items', 'attachments'])
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'message' => 'Datos de validación incorrectos',
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al cambiar el estado de la factura',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -107,12 +160,19 @@ class InvoiceController extends Controller
      */
     public function markAsPaid(Invoice $invoice): JsonResponse
     {
-        $updatedInvoice = $this->invoiceService->markAsPaid($invoice);
+        try {
+            $updatedInvoice = $this->invoiceService->markAsPaid($invoice);
 
-        return response()->json([
-            'message' => 'Invoice marked as paid successfully',
-            'invoice' => $updatedInvoice->load(['client', 'user'])
-        ]);
+            return response()->json([
+                'message' => 'Factura marcada como pagada exitosamente',
+                'data' => $updatedInvoice->load(['client', 'user', 'items', 'attachments'])
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al marcar la factura como pagada',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -120,12 +180,19 @@ class InvoiceController extends Controller
      */
     public function markAsSent(Invoice $invoice): JsonResponse
     {
-        $updatedInvoice = $this->invoiceService->markAsSent($invoice);
+        try {
+            $updatedInvoice = $this->invoiceService->markAsSent($invoice);
 
-        return response()->json([
-            'message' => 'Invoice marked as sent successfully',
-            'invoice' => $updatedInvoice->load(['client', 'user'])
-        ]);
+            return response()->json([
+                'message' => 'Factura marcada como enviada exitosamente',
+                'data' => $updatedInvoice->load(['client', 'user', 'items', 'attachments'])
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al marcar la factura como enviada',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -133,12 +200,19 @@ class InvoiceController extends Controller
      */
     public function cancel(Invoice $invoice): JsonResponse
     {
-        $updatedInvoice = $this->invoiceService->cancel($invoice);
+        try {
+            $updatedInvoice = $this->invoiceService->cancel($invoice);
 
-        return response()->json([
-            'message' => 'Invoice cancelled successfully',
-            'invoice' => $updatedInvoice->load(['client', 'user'])
-        ]);
+            return response()->json([
+                'message' => 'Factura cancelada exitosamente',
+                'data' => $updatedInvoice->load(['client', 'user', 'items', 'attachments'])
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al cancelar la factura',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -146,8 +220,18 @@ class InvoiceController extends Controller
      */
     public function statistics(): JsonResponse
     {
-        $statistics = $this->invoiceService->getStatistics();
+        try {
+            $statistics = $this->invoiceService->getStatistics();
 
-        return response()->json($statistics);
+            return response()->json([
+                'message' => 'Estadísticas obtenidas exitosamente',
+                'data' => $statistics
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener las estadísticas',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 }

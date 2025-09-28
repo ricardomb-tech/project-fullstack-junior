@@ -3,35 +3,26 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Repositories\Contracts\UserRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class UserService
 {
+    protected UserRepositoryInterface $userRepository;
+
+    public function __construct(UserRepositoryInterface $userRepository)
+    {
+        $this->userRepository = $userRepository;
+    }
+
     /**
      * Get all users with optional filtering and pagination.
      */
     public function getAll(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = User::query();
-
-        if (isset($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
-        if (isset($filters['role'])) {
-            $query->where('role', $filters['role']);
-        }
-
-        if (isset($filters['is_active'])) {
-            $query->where('is_active', $filters['is_active']);
-        }
-
-        return $query->orderBy('name')->paginate($perPage);
+        return $this->userRepository->getFilteredUsers($filters, $perPage);
     }
 
     /**
@@ -40,37 +31,57 @@ class UserService
     public function create(array $data): User
     {
         $data['password'] = Hash::make($data['password']);
-        return User::create($data);
+
+        $user = $this->userRepository->create($data);
+
+        Log::info('User created', ['user_id' => $user->id]);
+
+        return $user;
     }
 
     /**
      * Update an existing user.
      */
-    public function update(User $user, array $data): User
+    public function update(int $id, array $data): User
     {
         if (isset($data['password'])) {
             $data['password'] = Hash::make($data['password']);
         }
 
-        $user->update($data);
-        return $user->fresh();
+        $user = $this->userRepository->update($id, $data);
+
+        Log::info('User updated', ['user_id' => $id]);
+
+        return $user;
     }
 
     /**
      * Delete a user.
      */
-    public function delete(User $user): bool
+    public function delete(int $id): bool
     {
-        return $user->delete();
+        $deleted = $this->userRepository->delete($id);
+
+        if ($deleted) {
+            Log::info('User deleted', ['user_id' => $id]);
+        }
+
+        return $deleted;
     }
 
     /**
      * Toggle user active status.
      */
-    public function toggleStatus(User $user): User
+    public function toggleStatus(int $id): User
     {
-        $user->update(['is_active' => !$user->is_active]);
-        return $user->fresh();
+        $user = $this->userRepository->toggleStatus($id);
+
+        Log::info('User status toggled', [
+            'user_id' => $id,
+            'new_status' => $user->is_active ? 'active' : 'inactive'
+        ]);
+
+        return $user;
     }
 
     /**
@@ -78,28 +89,58 @@ class UserService
      */
     public function getWithInvoices(int $id): ?User
     {
-        return User::with('invoices')->find($id);
+        return $this->userRepository->find($id, ['*'], ['invoices']);
     }
 
     /**
      * Change user password.
      */
-    public function changePassword(User $user, string $newPassword): User
+    public function changePassword(int $id, string $newPassword): User
     {
-        $user->update(['password' => Hash::make($newPassword)]);
-        return $user->fresh();
+        $user = $this->userRepository->updatePassword($id, $newPassword);
+
+        Log::info('User password changed', ['user_id' => $id]);
+
+        return $user;
     }
 
     /**
-     * Get user statistics.
+     * Get user by ID.
      */
-    public function getUserStatistics(User $user): array
+    public function getById(int $id): ?User
     {
-        return [
-            'total_invoices' => $user->invoices()->count(),
-            'total_amount' => $user->invoices()->sum('total_amount'),
-            'paid_invoices' => $user->invoices()->where('status', 'paid')->count(),
-            'pending_invoices' => $user->invoices()->whereIn('status', ['draft', 'sent'])->count(),
-        ];
+        return $this->userRepository->find($id);
+    }
+
+    /**
+     * Get user by email.
+     */
+    public function getByEmail(string $email): ?User
+    {
+        return $this->userRepository->findByEmail($email);
+    }
+
+    /**
+     * Get active users.
+     */
+    public function getActiveUsers()
+    {
+        return $this->userRepository->getActiveUsers();
+    }
+
+    /**
+     * Search users.
+     */
+    public function search(string $search, int $perPage = 15)
+    {
+        return $this->userRepository->searchUsers($search, $perPage);
+    }
+
+    /**
+     * Get users by role.
+     */
+    public function getByRole(string $role, int $perPage = 15)
+    {
+        return $this->userRepository->getByRole($role, $perPage);
     }
 }

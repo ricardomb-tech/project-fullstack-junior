@@ -23,12 +23,22 @@ class ClientController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $filters = $request->only(['search', 'is_active', 'document_type']);
-        $perPage = $request->get('per_page', 15);
+        try {
+            $filters = $request->only(['search', 'is_active', 'document_type']);
+            $perPage = $request->get('per_page', 15);
 
-        $clients = $this->clientService->getAll($filters, $perPage);
+            $clients = $this->clientService->getAll($filters, $perPage);
 
-        return response()->json($clients);
+            return response()->json([
+                'message' => 'Clientes obtenidos exitosamente',
+                'data' => $clients
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener los clientes',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -36,12 +46,19 @@ class ClientController extends Controller
      */
     public function store(ClientRequest $request): JsonResponse
     {
-        $client = $this->clientService->create($request->validated());
+        try {
+            $client = $this->clientService->create($request->validated());
 
-        return response()->json([
-            'message' => 'Client created successfully',
-            'client' => $client
-        ], 201);
+            return response()->json([
+                'message' => 'Cliente creado exitosamente',
+                'data' => $client
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al crear el cliente',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -49,9 +66,19 @@ class ClientController extends Controller
      */
     public function show(Client $client): JsonResponse
     {
-        $clientWithInvoices = $this->clientService->getWithInvoices($client->id);
+        try {
+            $clientWithInvoices = $this->clientService->getWithInvoices($client->id);
 
-        return response()->json($clientWithInvoices);
+            return response()->json([
+                'message' => 'Cliente obtenido exitosamente',
+                'data' => $clientWithInvoices
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener el cliente',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -59,12 +86,19 @@ class ClientController extends Controller
      */
     public function update(ClientRequest $request, Client $client): JsonResponse
     {
-        $updatedClient = $this->clientService->update($client, $request->validated());
+        try {
+            $updatedClient = $this->clientService->update($client, $request->validated());
 
-        return response()->json([
-            'message' => 'Client updated successfully',
-            'client' => $updatedClient
-        ]);
+            return response()->json([
+                'message' => 'Cliente actualizado exitosamente',
+                'data' => $updatedClient
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al actualizar el cliente',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -72,17 +106,24 @@ class ClientController extends Controller
      */
     public function destroy(Client $client): JsonResponse
     {
-        if ($client->invoices()->exists()) {
+        try {
+            if ($client->invoices()->exists()) {
+                return response()->json([
+                    'message' => 'No se puede eliminar un cliente con facturas existentes'
+                ], 400);
+            }
+
+            $this->clientService->delete($client);
+
             return response()->json([
-                'message' => 'Cannot delete client with existing invoices'
-            ], 400);
+                'message' => 'Cliente eliminado exitosamente'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al eliminar el cliente',
+                'error' => $e->getMessage()
+            ], 500);
         }
-
-        $this->clientService->delete($client);
-
-        return response()->json([
-            'message' => 'Client deleted successfully'
-        ]);
     }
 
     /**
@@ -90,12 +131,19 @@ class ClientController extends Controller
      */
     public function toggleStatus(Client $client): JsonResponse
     {
-        $updatedClient = $this->clientService->toggleStatus($client);
+        try {
+            $updatedClient = $this->clientService->toggleStatus($client);
 
-        return response()->json([
-            'message' => 'Client status updated successfully',
-            'client' => $updatedClient
-        ]);
+            return response()->json([
+                'message' => 'Estado del cliente actualizado exitosamente',
+                'data' => $updatedClient
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al cambiar el estado del cliente',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -103,8 +151,18 @@ class ClientController extends Controller
      */
     public function active(): JsonResponse
     {
-        $clients = $this->clientService->getActiveClients();
+        try {
+            $clients = $this->clientService->getActiveClients();
 
-        return response()->json($clients);
+            return response()->json([
+                'message' => 'Clientes activos obtenidos exitosamente',
+                'data' => $clients
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener los clientes activos',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 }

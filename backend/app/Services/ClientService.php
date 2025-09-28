@@ -3,36 +3,26 @@
 namespace App\Services;
 
 use App\Models\Client;
+use App\Repositories\Contracts\ClientRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Log;
 
 class ClientService
 {
+    protected ClientRepositoryInterface $clientRepository;
+
+    public function __construct(ClientRepositoryInterface $clientRepository)
+    {
+        $this->clientRepository = $clientRepository;
+    }
+
     /**
      * Get all clients with optional filtering and pagination.
      */
     public function getAll(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = Client::query();
-
-        if (isset($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('document_number', 'like', "%{$search}%");
-            });
-        }
-
-        if (isset($filters['is_active'])) {
-            $query->where('is_active', $filters['is_active']);
-        }
-
-        if (isset($filters['document_type'])) {
-            $query->where('document_type', $filters['document_type']);
-        }
-
-        return $query->orderBy('name')->paginate($perPage);
+        return $this->clientRepository->getFilteredClients($filters, $perPage);
     }
 
     /**
@@ -40,24 +30,37 @@ class ClientService
      */
     public function create(array $data): Client
     {
-        return Client::create($data);
+        $client = $this->clientRepository->create($data);
+
+        Log::info('Client created', ['client_id' => $client->id]);
+
+        return $client;
     }
 
     /**
      * Update an existing client.
      */
-    public function update(Client $client, array $data): Client
+    public function update(int $id, array $data): Client
     {
-        $client->update($data);
-        return $client->fresh();
+        $client = $this->clientRepository->update($id, $data);
+
+        Log::info('Client updated', ['client_id' => $id]);
+
+        return $client;
     }
 
     /**
      * Delete a client.
      */
-    public function delete(Client $client): bool
+    public function delete(int $id): bool
     {
-        return $client->delete();
+        $deleted = $this->clientRepository->delete($id);
+
+        if ($deleted) {
+            Log::info('Client deleted', ['client_id' => $id]);
+        }
+
+        return $deleted;
     }
 
     /**
@@ -65,16 +68,22 @@ class ClientService
      */
     public function getWithInvoices(int $id): ?Client
     {
-        return Client::with('invoices')->find($id);
+        return $this->clientRepository->find($id, ['*'], ['invoices']);
     }
 
     /**
      * Toggle client active status.
      */
-    public function toggleStatus(Client $client): Client
+    public function toggleStatus(int $id): Client
     {
-        $client->update(['is_active' => !$client->is_active]);
-        return $client->fresh();
+        $client = $this->clientRepository->toggleStatus($id);
+
+        Log::info('Client status toggled', [
+            'client_id' => $id,
+            'new_status' => $client->is_active ? 'active' : 'inactive'
+        ]);
+
+        return $client;
     }
 
     /**
@@ -82,6 +91,30 @@ class ClientService
      */
     public function getActiveClients(): Collection
     {
-        return Client::active()->orderBy('name')->get(['id', 'name', 'email']);
+        return $this->clientRepository->getActiveClients();
+    }
+
+    /**
+     * Get client with invoices count.
+     */
+    public function getWithInvoicesCount(int $perPage = 15)
+    {
+        return $this->clientRepository->getWithInvoicesCount($perPage);
+    }
+
+    /**
+     * Search clients.
+     */
+    public function search(string $search, int $perPage = 15)
+    {
+        return $this->clientRepository->searchClients($search, $perPage);
+    }
+
+    /**
+     * Get client by ID.
+     */
+    public function getById(int $id): ?Client
+    {
+        return $this->clientRepository->find($id);
     }
 }

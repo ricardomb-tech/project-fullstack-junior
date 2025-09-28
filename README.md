@@ -1,33 +1,37 @@
-# Billing System - Full Stack Application
+# Sistema de Facturación - Aplicación Full Stack
 
-A complete billing and invoice management system built with Laravel 12 (backend) and Vue 3 (frontend). This application provides comprehensive CRUD operations for managing clients, invoices, and users with role-based access control.
+Un sistema completo de gestión de facturas y clientes construido con Laravel 11 (backend) y Vue 3 (frontend). Esta aplicación ofrece operaciones CRUD completas para gestionar clientes, facturas y usuarios con control de acceso basado en roles.
 
-## 🚀 Features
+## 🚀 Características Principales
 
-### Backend (Laravel 12 + Sanctum)
-- **Authentication & Authorization**: Laravel Sanctum for API token authentication
-- **RESTful API**: Complete REST API with proper HTTP status codes
-- **Service Layer Architecture**: Clean separation of business logic
-- **Database Models**: User, Client, and Invoice models with relationships
-- **Form Request Validation**: Comprehensive validation for all endpoints
-- **Database Seeders**: Sample data for testing and development
-- **Role-based Access**: Admin and User roles with appropriate permissions
+### Backend (Laravel 11 + Sanctum)
+- **Autenticación y Autorización**: Laravel Sanctum para autenticación por tokens API
+- **API RESTful Completa**: 34 endpoints con códigos de estado HTTP apropiados
+- **Arquitectura Modular**: Repository Pattern + Service Layer + Form Requests
+- **Base de Datos**: Modelos con relaciones (User, Client, Invoice, InvoiceItem, InvoiceAttachment)
+- **Validación Robusta**: Form Requests para validación completa en español
+- **Seeders Completos**: Datos de prueba con contexto colombiano (IVA, tipos de documento)
+- **Características Avanzadas**: Caché Redis, logging de eventos, comandos Artisan
+- **Roles y Permisos**: Admin y Usuario con permisos apropiados
 
-### Frontend (Vue 3 + Vue Router + Pinia)
-- **Single Page Application**: Vue 3 with Composition API
-- **State Management**: Pinia stores for centralized state management
-- **Routing**: Vue Router with authentication guards
-- **Responsive Design**: Bootstrap 5 for mobile-friendly interface
-- **Authentication Views**: Login and registration forms
-- **Dashboard**: Statistics and quick actions overview
-- **CRUD Interfaces**: Complete interfaces for managing clients, invoices, and users
+### Frontend (Vue 3 + Vue Router + Pinia + Tailwind CSS)
+- **Aplicación de Página Única**: Vue 3 con Composition API
+- **Gestión de Estado**: Stores Pinia para estado centralizado
+- **Enrutamiento**: Vue Router con guardias de autenticación
+- **Diseño Responsivo**: Tailwind CSS para interfaz mobile-first
+- **Componentes Reutilizables**: Layout, DataTable, Modal, Pagination, Toast
+- **Vistas de Autenticación**: Login y registro modernos
+- **Dashboard**: Estadísticas y acciones rápidas
+- **Interfaces CRUD**: Interfaces completas para gestionar todas las entidades
 
-### Core Functionality
-- **Client Management**: Add, edit, delete, and manage client information
-- **Invoice Management**: Create, edit, track invoice status, and manage payments
-- **User Management**: Admin-only user creation and role management
-- **Filtering & Search**: Advanced filtering options for all entities
-- **Status Tracking**: Track invoice status (draft, sent, paid, overdue, cancelled)
+### Funcionalidad Principal
+- **Gestión de Clientes**: Crear, editar, eliminar y gestionar información de clientes
+- **Gestión de Facturas**: Crear, editar, seguir estado y gestionar pagos
+- **Gestión de Usuarios**: Creación y gestión de usuarios (solo admin)
+- **Filtrado y Búsqueda**: Opciones de filtrado avanzadas para todas las entidades
+- **Seguimiento de Estados**: Estados de factura (borrador, enviada, pagada, vencida, cancelada)
+- **Archivos Adjuntos**: Sistema de carga de archivos para facturas
+- **Auditoría**: Logging automático de cambios de estado
 - **Statistics Dashboard**: Overview of business metrics and KPIs
 
 ## 🛠️ Technology Stack
