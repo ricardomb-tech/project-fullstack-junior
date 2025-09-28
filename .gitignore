@@ -1,0 +1,38 @@
+# Laravel Backend
+/backend/vendor/
+/backend/node_modules/
+/backend/.env
+/backend/storage/*.key
+/backend/Homestead.yaml
+/backend/Homestead.json
+/backend/.vagrant
+/backend/.phpunit.result.cache
+/backend/database/database.sqlite
+
+# Vue Frontend
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.tmp/
+/frontend/.nuxt/
+/frontend/.output/
+/frontend/.vite/
+/frontend/coverage/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Temporary files
+/tmp/
