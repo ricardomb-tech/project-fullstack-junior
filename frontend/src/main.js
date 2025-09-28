@@ -6,10 +6,11 @@ import App from './App.vue'
 // API configuration
 import './services/api'
 
-// Bootstrap CSS and JS
-import 'bootstrap/dist/css/bootstrap.min.css'
+// Tailwind CSS
+import './assets/css/tailwind.css'
+
+// Bootstrap Icons (keeping for icons)
 import 'bootstrap-icons/font/bootstrap-icons.css'
-import 'bootstrap/dist/js/bootstrap.bundle.min.js'
 
 // Custom styles
 import './assets/css/main.css'

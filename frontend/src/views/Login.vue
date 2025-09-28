@@ -1,90 +1,101 @@
 <template>
-  <div class="login-container">
-    <div class="row justify-content-center">
-      <div class="col-md-6 col-lg-4">
-        <div class="card shadow">
-          <div class="card-body p-4">
-            <div class="text-center mb-4">
-              <i class="bi bi-receipt-cutoff display-4 text-primary"></i>
-              <h2 class="mt-2">Billing System</h2>
-              <p class="text-muted">Sign in to your account</p>
-            </div>
-            
-            <form @submit.prevent="handleLogin">
-              <div class="mb-3">
-                <label for="email" class="form-label">Email address</label>
-                <input
-                  type="email"
-                  class="form-control"
-                  :class="{ 'is-invalid': errors.email }"
-                  id="email"
-                  v-model="form.email"
-                  required
-                  autocomplete="email"
-                >
-                <div class="invalid-feedback" v-if="errors.email">
-                  {{ errors.email }}
-                </div>
-              </div>
-              
-              <div class="mb-3">
-                <label for="password" class="form-label">Password</label>
-                <input
-                  type="password"
-                  class="form-control"
-                  :class="{ 'is-invalid': errors.password }"
-                  id="password"
-                  v-model="form.password"
-                  required
-                  autocomplete="current-password"
-                >
-                <div class="invalid-feedback" v-if="errors.password">
-                  {{ errors.password }}
-                </div>
-              </div>
-              
-              <div class="alert alert-danger" v-if="authError" role="alert">
-                <i class="bi bi-exclamation-triangle me-2"></i>
-                {{ authError }}
-              </div>
-              
-              <button
-                type="submit"
-                class="btn btn-primary w-100"
-                :disabled="loading"
-              >
-                <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                Sign In
-              </button>
-            </form>
-            
-            <div class="text-center mt-3">
-              <p class="mb-0">
-                Don't have an account?
-                <router-link to="/register" class="text-decoration-none">
-                  Create one
-                </router-link>
-              </p>
-            </div>
+  <div class="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8">
+      <!-- Logo and Title Section -->
+      <div class="text-center">
+        <div class="flex justify-center">
+          <div class="w-16 h-16 bg-blue-600 rounded-lg flex items-center justify-center">
+            <i class="bi bi-receipt-cutoff text-white text-2xl"></i>
           </div>
         </div>
-        
-        <!-- Demo credentials -->
-        <div class="card mt-3">
-          <div class="card-body">
-            <h6 class="card-title">Demo Credentials</h6>
-            <div class="row">
-              <div class="col-6">
-                <small class="text-muted">Admin:</small><br>
-                <small>admin@example.com</small><br>
-                <small>password</small>
-              </div>
-              <div class="col-6">
-                <small class="text-muted">User:</small><br>
-                <small>user@example.com</small><br>
-                <small>password</small>
-              </div>
+        <h2 class="mt-6 text-3xl font-bold text-gray-900">
+          Billing System
+        </h2>
+      </div>
+      
+      <!-- Login Form -->
+      <div class="bg-white py-8 px-6 shadow-lg rounded-lg">
+        <form @submit.prevent="handleLogin" class="space-y-6">
+          <!-- Email Field -->
+          <div>
+            <input
+              type="email"
+              id="email"
+              v-model="form.email"
+              :class="[
+                'input-field',
+                errors.email ? 'error' : ''
+              ]"
+              placeholder="Email"
+              required
+              autocomplete="email"
+            >
+            <div v-if="errors.email" class="mt-1 text-sm text-red-600">
+              {{ errors.email }}
             </div>
+          </div>
+          
+          <!-- Password Field -->
+          <div>
+            <input
+              type="password"
+              id="password"
+              v-model="form.password"
+              :class="[
+                'input-field',
+                errors.password ? 'error' : ''
+              ]"
+              placeholder="Password"
+              required
+              autocomplete="current-password"
+            >
+            <div v-if="errors.password" class="mt-1 text-sm text-red-600">
+              {{ errors.password }}
+            </div>
+          </div>
+          
+          <!-- Error Message -->
+          <div v-if="authError" class="bg-red-50 border border-red-200 rounded-lg p-3">
+            <div class="flex">
+              <i class="bi bi-exclamation-triangle text-red-400 mr-2"></i>
+              <span class="text-sm text-red-800">{{ authError }}</span>
+            </div>
+          </div>
+              
+          <!-- Submit Button -->
+          <div>
+            <button
+              type="submit"
+              :disabled="loading"
+              class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+            >
+              <span v-if="loading" class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
+              Log in
+            </button>
+          </div>
+          
+          <!-- Forgot Password Link -->
+          <div class="text-center">
+            <a href="#" class="text-sm text-gray-600 hover:text-gray-900 transition-colors duration-200">
+              Forgot password?
+            </a>
+          </div>
+        </form>
+      </div>
+      
+      <!-- Demo Credentials -->
+      <div class="bg-white p-4 rounded-lg shadow-sm border">
+        <h6 class="text-sm font-medium text-gray-900 mb-3">Demo Credentials</h6>
+        <div class="grid grid-cols-2 gap-4 text-xs">
+          <div>
+            <div class="text-gray-500 mb-1">Admin:</div>
+            <div class="text-gray-800">admin@example.com</div>
+            <div class="text-gray-800">password</div>
+          </div>
+          <div>
+            <div class="text-gray-500 mb-1">User:</div>
+            <div class="text-gray-800">user@example.com</div>
+            <div class="text-gray-800">password</div>
           </div>
         </div>
       </div>
@@ -152,26 +163,16 @@ export default {
 </script>
 
 <style scoped>
-.login-container {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 2rem 0;
-}
-
-.card {
-  border: none;
-  border-radius: 1rem;
-}
-
-.display-4 {
-  font-size: 3rem;
-}
-
-@media (max-width: 576px) {
-  .login-container {
-    padding: 1rem;
+/* Custom spinner animation for the loading button */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* Additional custom styles if needed */
 </style>
