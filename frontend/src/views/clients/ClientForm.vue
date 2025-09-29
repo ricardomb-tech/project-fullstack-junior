@@ -22,25 +22,53 @@
 
     <!-- Form -->
     <div class="bg-white shadow rounded-lg">
-      <form @submit.prevent="handleSubmit" class="px-4 py-5 sm:p-6">
+      <Form @submit="handleSubmit" v-slot="{ errors: formErrors }" class="px-4 py-5 sm:p-6">
         <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <!-- Validation Summary -->
+          <div class="sm:col-span-2" v-if="Object.keys(backendErrors).length > 0">
+            <ValidationSummary 
+              :errors="backendErrors"
+              title="Por favor, corrige los siguientes errores:"
+              :field-labels="{
+                name: 'Nombre',
+                document_type: 'Tipo de documento',
+                document_number: 'Número de documento',
+                email: 'Email',
+                phone: 'Teléfono',
+                address: 'Dirección'
+              }"
+            />
+          </div>
+          
+          <!-- Server Error -->
+          <div class="sm:col-span-2" v-if="submitError">
+            <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+              <div class="flex">
+                <i class="bi bi-exclamation-triangle text-red-400 mr-2"></i>
+                <span class="text-sm text-red-800">{{ submitError }}</span>
+              </div>
+            </div>
+          </div>
+
           <!-- Name -->
           <div class="sm:col-span-2">
             <label for="name" class="block text-sm font-medium text-gray-700 mb-2">
               Nombre o Razón Social *
             </label>
-            <input
+            <Field
+              name="name"
               type="text"
               id="name"
               v-model="form.name"
               :class="[
                 'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                errors.name ? 'border-red-300' : 'border-gray-300'
+                formErrors.name ? 'border-red-300' : 'border-gray-300'
               ]"
               placeholder="Ingresa el nombre completo o razón social"
+              rules="required|alpha_spaces"
               :disabled="loading"
-            >
-            <p v-if="errors.name" class="mt-1 text-sm text-red-600">{{ errors.name }}</p>
+            />
+            <ErrorMessage name="name" class="mt-1 text-sm text-red-600" />
           </div>
 
           <!-- Document Type -->
@@ -48,13 +76,16 @@
             <label for="document_type" class="block text-sm font-medium text-gray-700 mb-2">
               Tipo de Documento *
             </label>
-            <select
+            <Field
+              name="document_type"
+              as="select"
               id="document_type"
               v-model="form.document_type"
               :class="[
                 'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                errors.document_type ? 'border-red-300' : 'border-gray-300'
+                formErrors.document_type ? 'border-red-300' : 'border-gray-300'
               ]"
+              rules="required"
               :disabled="loading"
             >
               <option value="">Selecciona el tipo</option>
@@ -63,8 +94,8 @@
               <option value="NIT">NIT</option>
               <option value="Pasaporte">Pasaporte</option>
               <option value="TI">Tarjeta de Identidad</option>
-            </select>
-            <p v-if="errors.document_type" class="mt-1 text-sm text-red-600">{{ errors.document_type }}</p>
+            </Field>
+            <ErrorMessage name="document_type" class="mt-1 text-sm text-red-600" />
           </div>
 
           <!-- Document Number -->
@@ -72,18 +103,20 @@
             <label for="document_number" class="block text-sm font-medium text-gray-700 mb-2">
               Número de Documento *
             </label>
-            <input
+            <Field
+              name="document_number"
               type="text"
               id="document_number"
               v-model="form.document_number"
               :class="[
                 'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                errors.document_number ? 'border-red-300' : 'border-gray-300'
+                formErrors.document_number ? 'border-red-300' : 'border-gray-300'
               ]"
               placeholder="123456789"
+              :rules="form.document_type === 'NIT' ? 'required|nit' : 'required|numeric'"
               :disabled="loading"
-            >
-            <p v-if="errors.document_number" class="mt-1 text-sm text-red-600">{{ errors.document_number }}</p>
+            />
+            <ErrorMessage name="document_number" class="mt-1 text-sm text-red-600" />
           </div>
 
           <!-- Email -->
@@ -91,18 +124,20 @@
             <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
               Email
             </label>
-            <input
+            <Field
+              name="email"
               type="email"
               id="email"
               v-model="form.email"
               :class="[
                 'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                errors.email ? 'border-red-300' : 'border-gray-300'
+                formErrors.email ? 'border-red-300' : 'border-gray-300'
               ]"
               placeholder="cliente@ejemplo.com"
+              rules="email"
               :disabled="loading"
-            >
-            <p v-if="errors.email" class="mt-1 text-sm text-red-600">{{ errors.email }}</p>
+            />
+            <ErrorMessage name="email" class="mt-1 text-sm text-red-600" />
           </div>
 
           <!-- Phone -->
@@ -110,18 +145,20 @@
             <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">
               Teléfono
             </label>
-            <input
+            <Field
+              name="phone"  
               type="text"
               id="phone"
               v-model="form.phone"
               :class="[
                 'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                errors.phone ? 'border-red-300' : 'border-gray-300'
+                formErrors.phone ? 'border-red-300' : 'border-gray-300'
               ]"
               placeholder="+57 300 123 4567"
+              rules="phone"
               :disabled="loading"
-            >
-            <p v-if="errors.phone" class="mt-1 text-sm text-red-600">{{ errors.phone }}</p>
+            />
+            <ErrorMessage name="phone" class="mt-1 text-sm text-red-600" />
           </div>
 
           <!-- Address -->
@@ -129,18 +166,20 @@
             <label for="address" class="block text-sm font-medium text-gray-700 mb-2">
               Dirección
             </label>
-            <textarea
+            <Field
+              name="address"
+              as="textarea"
               id="address"
               v-model="form.address"
               rows="3"
               :class="[
                 'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                errors.address ? 'border-red-300' : 'border-gray-300'
+                formErrors.address ? 'border-red-300' : 'border-gray-300'
               ]"
               placeholder="Dirección completa del cliente"
               :disabled="loading"
-            ></textarea>
-            <p v-if="errors.address" class="mt-1 text-sm text-red-600">{{ errors.address }}</p>
+            />
+            <ErrorMessage name="address" class="mt-1 text-sm text-red-600" />
           </div>
 
           <!-- City and Country -->
@@ -148,36 +187,40 @@
             <label for="city" class="block text-sm font-medium text-gray-700 mb-2">
               Ciudad
             </label>
-            <input
+            <Field
+              name="city"
               type="text"
               id="city"
               v-model="form.city"
               :class="[
                 'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                errors.city ? 'border-red-300' : 'border-gray-300'
+                formErrors.city ? 'border-red-300' : 'border-gray-300'
               ]"
               placeholder="Bogotá"
+              rules="alpha_spaces"
               :disabled="loading"
-            >
-            <p v-if="errors.city" class="mt-1 text-sm text-red-600">{{ errors.city }}</p>
+            />
+            <ErrorMessage name="city" class="mt-1 text-sm text-red-600" />
           </div>
 
           <div>
             <label for="country" class="block text-sm font-medium text-gray-700 mb-2">
               País
             </label>
-            <input
+            <Field
+              name="country"
               type="text"
               id="country"
               v-model="form.country"
               :class="[
                 'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                errors.country ? 'border-red-300' : 'border-gray-300'
+                formErrors.country ? 'border-red-300' : 'border-gray-300'
               ]"
               placeholder="Colombia"
+              rules="alpha_spaces"
               :disabled="loading"
-            >
-            <p v-if="errors.country" class="mt-1 text-sm text-red-600">{{ errors.country }}</p>
+            />
+            <ErrorMessage name="country" class="mt-1 text-sm text-red-600" />
           </div>
 
           <!-- Status (only for editing) -->
@@ -225,7 +268,7 @@
             {{ isEditing ? 'Actualizar Cliente' : 'Crear Cliente' }}
           </button>
         </div>
-      </form>
+      </Form>
     </div>
   </div>
 </template>
@@ -233,10 +276,18 @@
 <script>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Form, Field, ErrorMessage, useForm } from 'vee-validate'
 import { clientService } from '../../services/clientService'
+import ValidationSummary from '../../components/form/ValidationSummary.vue'
 
 export default {
   name: 'ClientForm',
+  components: {
+    Form,
+    Field,
+    ErrorMessage,
+    ValidationSummary
+  },
   setup() {
     const route = useRoute()
     const router = useRouter()
@@ -255,37 +306,15 @@ export default {
       is_active: true
     })
     
-    const errors = ref({})
+    const backendErrors = ref({})
+    
+    const { meta } = useForm()
     
     const isEditing = computed(() => !!route.params.id)
     const clientId = computed(() => route.params.id)
+    const isFormValid = computed(() => meta.value.valid)
     
-    const validateForm = () => {
-      errors.value = {}
-      
-      if (!form.value.name || form.value.name.trim().length < 2) {
-        errors.value.name = 'El nombre es requerido y debe tener al menos 2 caracteres'
-      }
-      
-      if (!form.value.document_type) {
-        errors.value.document_type = 'El tipo de documento es requerido'
-      }
-      
-      if (!form.value.document_number || form.value.document_number.trim().length < 3) {
-        errors.value.document_number = 'El número de documento es requerido'
-      }
-      
-      if (form.value.email && !isValidEmail(form.value.email)) {
-        errors.value.email = 'El formato del email no es válido'
-      }
-      
-      return Object.keys(errors.value).length === 0
-    }
-    
-    const isValidEmail = (email) => {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      return emailRegex.test(email)
-    }
+    // Form validation is now handled by vee-validate
     
     const loadClient = async () => {
       if (!isEditing.value) return
@@ -308,17 +337,17 @@ export default {
       }
     }
     
-    const handleSubmit = async () => {
-      if (!validateForm()) return
+    const handleSubmit = async (values) => {
+      backendErrors.value = {}
       
       try {
         loading.value = true
         submitError.value = ''
         
         if (isEditing.value) {
-          await clientService.update(clientId.value, form.value)
+          await clientService.update(clientId.value, values)
         } else {
-          await clientService.create(form.value)
+          await clientService.create(values)
         }
         
         // Redirect to clients list
@@ -328,7 +357,7 @@ export default {
         
         if (error.errors) {
           // Handle validation errors from server
-          errors.value = error.errors
+          backendErrors.value = error.errors
         } else {
           submitError.value = error.message || `Error al ${isEditing.value ? 'actualizar' : 'crear'} el cliente`
         }
@@ -343,10 +372,11 @@ export default {
     
     return {
       form,
-      errors,
+      backendErrors,
       loading,
       submitError,
       isEditing,
+      isFormValid,
       handleSubmit
     }
   }

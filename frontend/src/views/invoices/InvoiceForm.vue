@@ -4,7 +4,7 @@
     <div class="mb-8">
       <div class="flex items-center">
         <router-link
-          to="/invoices"
+          to="/employee/invoices"
           class="mr-4 text-gray-400 hover:text-gray-600"
         >
           <i class="bi bi-arrow-left text-xl"></i>
@@ -21,7 +21,28 @@
     </div>
 
     <!-- Form -->
-    <form @submit.prevent="handleSubmit" class="space-y-8">
+    <Form @submit="handleSubmit" v-slot="{ errors: formErrors }" class="space-y-8">
+      <!-- Validation Summary -->
+      <ValidationSummary 
+        v-if="Object.keys(backendErrors).length > 0" 
+        :errors="backendErrors"
+        title="Por favor, corrige los siguientes errores:"
+        :field-labels="{
+          client_id: 'Cliente',
+          invoice_date: 'Fecha de factura',
+          due_date: 'Fecha de vencimiento',
+          items: 'Ítems de la factura'
+        }"
+      />
+      
+      <!-- Server Error -->
+      <div v-if="submitError" class="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div class="flex">
+          <i class="bi bi-exclamation-triangle text-red-400 mr-2"></i>
+          <span class="text-sm text-red-800">{{ submitError }}</span>
+        </div>
+      </div>
+      
       <!-- Invoice Header -->
       <div class="bg-white shadow rounded-lg">
         <div class="px-4 py-5 sm:p-6">
@@ -36,13 +57,16 @@
                 Cliente *
               </label>
               <div class="relative">
-                <select
+                <Field
+                  name="client_id"
+                  as="select"
                   id="client_id"
                   v-model="form.client_id"
                   :class="[
                     'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                    errors.client_id ? 'border-red-300' : 'border-gray-300'
+                    formErrors.client_id ? 'border-red-300' : 'border-gray-300'
                   ]"
+                  rules="required"
                   :disabled="loading || loadingClients"
                 >
                   <option value="">Selecciona un cliente</option>
@@ -53,12 +77,12 @@
                   >
                     {{ client.name }} - {{ client.document_type }}: {{ client.document_number }}
                   </option>
-                </select>
+                </Field>
                 <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none" v-if="loadingClients">
                   <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
                 </div>
               </div>
-              <p v-if="errors.client_id" class="mt-1 text-sm text-red-600">{{ errors.client_id }}</p>
+              <ErrorMessage name="client_id" class="mt-1 text-sm text-red-600" />
             </div>
 
             <!-- Invoice Number -->
@@ -72,13 +96,13 @@
                 v-model="form.invoice_number"
                 :class="[
                   'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                  errors.invoice_number ? 'border-red-300' : 'border-gray-300'
+                  backendErrors.invoice_number ? 'border-red-300' : 'border-gray-300'
                 ]"
                 placeholder="Auto-generado"
                 :disabled="loading"
                 readonly
               >
-              <p v-if="errors.invoice_number" class="mt-1 text-sm text-red-600">{{ errors.invoice_number }}</p>
+              <p v-if="backendErrors.invoice_number" class="mt-1 text-sm text-red-600">{{ backendErrors.invoice_number }}</p>
             </div>
 
             <!-- Invoice Date -->
@@ -86,17 +110,19 @@
               <label for="invoice_date" class="block text-sm font-medium text-gray-700 mb-2">
                 Fecha de Factura *
               </label>
-              <input
+              <Field
+                name="invoice_date"
                 type="date"
                 id="invoice_date"
                 v-model="form.invoice_date"
                 :class="[
                   'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                  errors.invoice_date ? 'border-red-300' : 'border-gray-300'
+                  formErrors.invoice_date ? 'border-red-300' : 'border-gray-300'
                 ]"
+                rules="required"
                 :disabled="loading"
-              >
-              <p v-if="errors.invoice_date" class="mt-1 text-sm text-red-600">{{ errors.invoice_date }}</p>
+              />
+              <ErrorMessage name="invoice_date" class="mt-1 text-sm text-red-600" />
             </div>
 
             <!-- Due Date -->
@@ -104,17 +130,19 @@
               <label for="due_date" class="block text-sm font-medium text-gray-700 mb-2">
                 Fecha de Vencimiento *
               </label>
-              <input
+              <Field
+                name="due_date"
                 type="date"
                 id="due_date"
                 v-model="form.due_date"
                 :class="[
                   'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                  errors.due_date ? 'border-red-300' : 'border-gray-300'
+                  formErrors.due_date ? 'border-red-300' : 'border-gray-300'
                 ]"
+                rules="required"
                 :disabled="loading"
-              >
-              <p v-if="errors.due_date" class="mt-1 text-sm text-red-600">{{ errors.due_date }}</p>
+              />
+              <ErrorMessage name="due_date" class="mt-1 text-sm text-red-600" />
             </div>
 
             <!-- Status (only for editing) -->
@@ -127,15 +155,17 @@
                 v-model="form.status"
                 :class="[
                   'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                  errors.status ? 'border-red-300' : 'border-gray-300'
+                  backendErrors.status ? 'border-red-300' : 'border-gray-300'
                 ]"
                 :disabled="loading"
               >
-                <option value="pending">Pendiente</option>
+                <option value="draft">Borrador</option>
+                <option value="sent">Enviada</option>
                 <option value="paid">Pagada</option>
+                <option value="overdue">Vencida</option>
                 <option value="cancelled">Cancelada</option>
               </select>
-              <p v-if="errors.status" class="mt-1 text-sm text-red-600">{{ errors.status }}</p>
+              <p v-if="backendErrors.status" class="mt-1 text-sm text-red-600">{{ backendErrors.status }}</p>
             </div>
           </div>
         </div>
@@ -194,13 +224,13 @@
                     v-model="item.description"
                     :class="[
                       'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm',
-                      errors[`items.${index}.description`] ? 'border-red-300' : 'border-gray-300'
+                      backendErrors[`items.${index}.description`] ? 'border-red-300' : 'border-gray-300'
                     ]"
                     placeholder="Descripción del producto/servicio"
                     :disabled="loading"
                   >
-                  <p v-if="errors[`items.${index}.description`]" class="mt-1 text-sm text-red-600">
-                    {{ errors[`items.${index}.description`] }}
+                  <p v-if="backendErrors[`items.${index}.description`]" class="mt-1 text-sm text-red-600">
+                    {{ backendErrors[`items.${index}.description`] }}
                   </p>
                 </div>
 
@@ -216,14 +246,14 @@
                     @input="calculateItemTotal(index)"
                     :class="[
                       'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm',
-                      errors[`items.${index}.quantity`] ? 'border-red-300' : 'border-gray-300'
+                      backendErrors[`items.${index}.quantity`] ? 'border-red-300' : 'border-gray-300'
                     ]"
                     min="1"
                     step="1"
                     :disabled="loading"
                   >
-                  <p v-if="errors[`items.${index}.quantity`]" class="mt-1 text-sm text-red-600">
-                    {{ errors[`items.${index}.quantity`] }}
+                  <p v-if="backendErrors[`items.${index}.quantity`]" class="mt-1 text-sm text-red-600">
+                    {{ backendErrors[`items.${index}.quantity`] }}
                   </p>
                 </div>
 
@@ -239,14 +269,14 @@
                     @input="calculateItemTotal(index)"
                     :class="[
                       'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm',
-                      errors[`items.${index}.price`] ? 'border-red-300' : 'border-gray-300'
+                      backendErrors[`items.${index}.price`] ? 'border-red-300' : 'border-gray-300'
                     ]"
                     min="0"
                     step="0.01"
                     :disabled="loading"
                   >
-                  <p v-if="errors[`items.${index}.price`]" class="mt-1 text-sm text-red-600">
-                    {{ errors[`items.${index}.price`] }}
+                  <p v-if="backendErrors[`items.${index}.price`]" class="mt-1 text-sm text-red-600">
+                    {{ backendErrors[`items.${index}.price`] }}
                   </p>
                 </div>
               </div>
@@ -300,12 +330,12 @@
               rows="4"
               :class="[
                 'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                errors.notes ? 'border-red-300' : 'border-gray-300'
+                backendErrors.notes ? 'border-red-300' : 'border-gray-300'
               ]"
               placeholder="Términos y condiciones, instrucciones de pago, etc."
               :disabled="loading"
             ></textarea>
-            <p v-if="errors.notes" class="mt-1 text-sm text-red-600">{{ errors.notes }}</p>
+            <p v-if="backendErrors.notes" class="mt-1 text-sm text-red-600">{{ backendErrors.notes }}</p>
           </div>
         </div>
       </div>
@@ -321,31 +351,39 @@
       <!-- Form Actions -->
       <div class="flex justify-end space-x-3 pb-6">
         <router-link
-          to="/invoices"
+          to="/employee/invoices"
           class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
         >
           Cancelar
         </router-link>
         <button
           type="submit"
-          :disabled="loading || form.items.length === 0"
+          :disabled="loading || !isFormValid"
           class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <span v-if="loading" class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
           {{ isEditing ? 'Actualizar Factura' : 'Crear Factura' }}
         </button>
       </div>
-    </form>
+    </Form>
   </div>
 </template>
 
 <script>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Form, Field, ErrorMessage, useForm } from 'vee-validate'
 import { invoiceService } from '../../services/invoiceService'
 import { clientService } from '../../services/clientService'
+import ValidationSummary from '../../components/form/ValidationSummary.vue'
 
 export default {
+  components: {
+    Form,
+    Field,
+    ErrorMessage,
+    ValidationSummary
+  },
   name: 'InvoiceForm',
   setup() {
     const route = useRoute()
@@ -360,15 +398,18 @@ export default {
       invoice_number: '',
       invoice_date: new Date().toISOString().split('T')[0],
       due_date: '',
-      status: 'pending',
+      status: 'draft',
       notes: '',
       items: []
     })
     
-    const errors = ref({})
+    const backendErrors = ref({})
+    
+    const { meta } = useForm()
     
     const isEditing = computed(() => !!route.params.id)
     const invoiceId = computed(() => route.params.id)
+    const isFormValid = computed(() => meta.value.valid && form.value.items.length > 0)
     
     const subtotal = computed(() => {
       return form.value.items.reduce((sum, item) => {
@@ -475,55 +516,61 @@ export default {
       }
     }
     
-    const validateForm = () => {
-      errors.value = {}
-      
-      if (!form.value.client_id) {
-        errors.value.client_id = 'El cliente es requerido'
-      }
-      
-      if (!form.value.invoice_date) {
-        errors.value.invoice_date = 'La fecha de factura es requerida'
-      }
-      
-      if (!form.value.due_date) {
-        errors.value.due_date = 'La fecha de vencimiento es requerida'
-      }
+    const validateItems = () => {
+      const itemErrors = {}
       
       if (form.value.items.length === 0) {
-        errors.value.items = 'Debe agregar al menos un ítem'
+        itemErrors.items = 'Debe agregar al menos un ítem'
+        return itemErrors
       }
       
-      // Validate items
+      // Validate each item
       form.value.items.forEach((item, index) => {
         if (!item.description || item.description.trim().length < 2) {
-          errors.value[`items.${index}.description`] = 'La descripción es requerida'
+          itemErrors[`items.${index}.description`] = 'La descripción es requerida (mínimo 2 caracteres)'
         }
         
         if (!item.quantity || item.quantity <= 0) {
-          errors.value[`items.${index}.quantity`] = 'La cantidad debe ser mayor a 0'
+          itemErrors[`items.${index}.quantity`] = 'La cantidad debe ser mayor a 0'
         }
         
         if (!item.price || item.price <= 0) {
-          errors.value[`items.${index}.price`] = 'El precio debe ser mayor a 0'
+          itemErrors[`items.${index}.price`] = 'El precio debe ser mayor a 0'
         }
       })
       
-      return Object.keys(errors.value).length === 0
+      return itemErrors
     }
     
-    const handleSubmit = async () => {
-      if (!validateForm()) return
+    const handleSubmit = async (values) => {
+      backendErrors.value = {}
+      
+      // Validate items separately as they're not part of vee-validate form
+      const itemErrors = validateItems()
+      if (Object.keys(itemErrors).length > 0) {
+        backendErrors.value = itemErrors
+        return
+      }
       
       try {
         loading.value = true
         submitError.value = ''
         
         const invoiceData = {
-          ...form.value,
+          client_id: values.client_id,
+          issue_date: values.invoice_date, // Cambiar invoice_date a issue_date
+          due_date: values.due_date,
+          status: form.value.status || 'draft',
+          notes: form.value.notes,
+          items: form.value.items.map(item => ({
+            description: item.description,
+            quantity: item.quantity,
+            price: item.price,
+            total: item.quantity * item.price
+          })),
           subtotal: subtotal.value,
           tax_amount: taxAmount.value,
-          total: total.value
+          total_amount: total.value // Cambiar total a total_amount
         }
         
         if (isEditing.value) {
@@ -533,13 +580,13 @@ export default {
         }
         
         // Redirect to invoices list
-        router.push('/invoices')
+        router.push('/employee/invoices')
       } catch (error) {
         console.error('Submit error:', error)
         
         if (error.errors) {
           // Handle validation errors from server
-          errors.value = error.errors
+          backendErrors.value = error.errors
         } else {
           submitError.value = error.message || `Error al ${isEditing.value ? 'actualizar' : 'crear'} la factura`
         }
@@ -560,12 +607,13 @@ export default {
     
     return {
       form,
-      errors,
+      backendErrors,
       loading,
       loadingClients,
       submitError,
       clients,
       isEditing,
+      isFormValid,
       subtotal,
       taxAmount,
       total,

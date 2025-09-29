@@ -24,8 +24,10 @@ class RegisterRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:6|confirmed',
-            'role' => 'sometimes|in:admin,user',
+            'password' => 'required|string|min:8|confirmed',
+            'phone' => 'required|string|max:20',
+            'role_request' => 'required|in:customer,employee,accountant,admin',
+            'terms' => 'required|accepted',
         ];
     }
 
@@ -35,14 +37,18 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Name is required',
-            'email.required' => 'Email is required',
-            'email.email' => 'Email must be a valid email address',
-            'email.unique' => 'Email is already taken',
-            'password.required' => 'Password is required',
-            'password.min' => 'Password must be at least 6 characters',
-            'password.confirmed' => 'Password confirmation does not match',
-            'role.in' => 'Role must be either admin or user',
+            'name.required' => 'El nombre es obligatorio',
+            'email.required' => 'El email es obligatorio',
+            'email.email' => 'El email debe ser una dirección válida',
+            'email.unique' => 'Este email ya está registrado',
+            'password.required' => 'La contraseña es obligatoria',
+            'password.min' => 'La contraseña debe tener al menos 8 caracteres',
+            'password.confirmed' => 'La confirmación de contraseña no coincide',
+            'phone.required' => 'El teléfono es obligatorio',
+            'role_request.required' => 'Debe seleccionar una función en el sistema',
+            'role_request.in' => 'La función seleccionada no es válida',
+            'terms.required' => 'Debe aceptar los términos y condiciones',
+            'terms.accepted' => 'Debe aceptar los términos y condiciones para continuar',
         ];
     }
 }

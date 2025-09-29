@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\InvoiceRequest;
 use App\Models\Invoice;
 use App\Services\InvoiceService;
+use App\Services\CacheService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -49,6 +50,9 @@ class InvoiceController extends Controller
         try {
             $invoice = $this->invoiceService->create($request->validated(), $request->user());
 
+            // Clear cache after creating invoice
+            CacheService::clearInvoiceCache();
+
             return response()->json([
                 'message' => 'Factura creada exitosamente',
                 'data' => $invoice->load(['client', 'user', 'items', 'attachments'])
@@ -89,6 +93,9 @@ class InvoiceController extends Controller
         try {
             $updatedInvoice = $this->invoiceService->update($invoice, $request->validated());
 
+            // Clear cache after updating invoice
+            CacheService::clearInvoiceCache();
+
             return response()->json([
                 'message' => 'Factura actualizada exitosamente',
                 'data' => $updatedInvoice->load(['client', 'user', 'items', 'attachments'])
@@ -114,6 +121,9 @@ class InvoiceController extends Controller
             }
 
             $this->invoiceService->delete($invoice);
+
+            // Clear cache after deleting invoice
+            CacheService::clearInvoiceCache();
 
             return response()->json([
                 'message' => 'Factura eliminada exitosamente'

@@ -48,6 +48,21 @@ class RegisterRequest extends FormRequest
                 'sometimes',
                 'string',
                 'in:admin,user'
+            ],
+            'terms' => [
+                'required',
+                'accepted'
+            ],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:20',
+                'regex:/^[\+]?[0-9\s\-\(\)]{10,20}$/'
+            ],
+            'role_request' => [
+                'nullable',
+                'string',
+                'in:user,customer,employee,accountant'
             ]
         ];
     }
@@ -69,6 +84,11 @@ class RegisterRequest extends FormRequest
             'password.confirmed' => 'La confirmación de contraseña no coincide.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
             'role.in' => 'El rol debe ser admin o user.',
+            'terms.required' => 'Debe aceptar los términos y condiciones.',
+            'terms.accepted' => 'Debe aceptar los términos y condiciones.',
+            'phone.regex' => 'El formato del teléfono no es válido.',
+            'phone.max' => 'El teléfono no puede tener más de 20 caracteres.',
+            'role_request.in' => 'La función solicitada no es válida.',
         ];
     }
 }

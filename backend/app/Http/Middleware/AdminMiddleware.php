@@ -15,9 +15,18 @@ class AdminMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->user() || !$request->user()->isAdmin()) {
+        if (!$request->user()) {
             return response()->json([
-                'message' => 'Acceso denegado. Se requieren permisos de administrador.'
+                'message' => 'No autenticado.'
+            ], 401);
+        }
+
+        // Check if user has admin permissions using multiple methods
+        if (!$request->user()->hasAdminPermissions()) {
+            return response()->json([
+                'message' => 'Acceso denegado. Se requieren permisos de administrador.',
+                'user_role' => $request->user()->role,
+                'user_roles' => $request->user()->getRoleNames(),
             ], 403);
         }
 

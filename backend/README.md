@@ -1,61 +1,211 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistema de Facturación - Backend
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema de facturación desarrollado con Laravel 11, PostgreSQL y Redis para cacheo. Incluye autenticación con Sanctum, roles y permisos con Spatie, y arquitectura basada en repositorios y servicios.
 
-## About Laravel
+## Características Principales
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Autenticación segura** con Laravel Sanctum
+- **Sistema de roles y permisos** usando Spatie Laravel Permission
+- **Cacheo inteligente** con Redis/Database para mejor rendimiento
+- **API REST** completa con documentación
+- **Arquitectura limpia** con patrones Repository y Service
+- **Validaciones robustas** y manejo de errores
+- **Eventos y listeners** para trazabilidad
+- **Comandos Artisan** personalizados
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Tecnologías Utilizadas
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Framework:** Laravel 11
+- **Base de datos:** PostgreSQL
+- **Cache:** Redis (fallback a database)
+- **Autenticación:** Laravel Sanctum
+- **Roles/Permisos:** Spatie Laravel Permission
+- **Testing:** PHPUnit
+- **Documentación:** API Documentation incluida
 
-## Learning Laravel
+## Configuración del Cache
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+El sistema incluye una implementación avanzada de cacheo con:
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+### Configuración Redis
+```env
+CACHE_DRIVER=redis
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=null
+REDIS_PORT=6379
+CACHE_PREFIX=billing_system
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Duraciones de Cache
+- **Dashboard Stats:** 1 hora
+- **Dashboard Summary:** 5 minutos  
+- **Recent Activity:** 10 minutos
+- **Statistics:** 30 minutos
+- **Recent Invoices:** 10 minutos
 
-## Laravel Sponsors
+### Comandos de Cache Disponibles
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+# Ver información detallada del cache
+php artisan cache:info
 
-### Premium Partners
+# Probar funcionamiento del cache
+php artisan cache:info --test
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+# Limpiar cache del dashboard
+php artisan cache:clear-dashboard
 
-## Contributing
+# Limpiar cache general
+php artisan cache:clear
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Sistema de Roles y Permisos
 
-## Code of Conduct
+### Roles Disponibles
+- **Super Admin:** Acceso total al sistema
+- **Admin:** Gestión de usuarios y facturas
+- **Manager:** Gestión de facturas y clientes
+- **User:** Visualización de facturas propias
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Permisos Implementados
+**Usuarios:** view, create, edit, delete, restore, force-delete, export  
+**Clientes:** view, create, edit, delete, restore, force-delete, export  
+**Facturas:** view, create, edit, delete, restore, force-delete, export, send  
+**Dashboard:** view, export  
+**Reportes:** view, export
 
-## Security Vulnerabilities
+## Estructura del Proyecto
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```
+app/
+├── Console/Commands/        # Comandos Artisan personalizados
+├── Events/                  # Eventos del sistema
+├── Http/
+│   ├── Controllers/         # Controladores API
+│   ├── Middleware/          # Middleware personalizado
+│   └── Requests/            # Form Requests para validación
+├── Listeners/               # Listeners de eventos
+├── Models/                  # Modelos Eloquent
+├── Providers/               # Service Providers
+├── Repositories/            # Patrón Repository
+└── Services/                # Lógica de negocio
+```
 
-## License
+## API Endpoints Principales
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Autenticación
+```
+POST /api/register           # Registro de usuarios
+POST /api/login             # Inicio de sesión
+POST /api/logout            # Cerrar sesión
+GET  /api/user              # Usuario actual
+```
+
+### Dashboard
+```
+GET /api/dashboard          # Datos del dashboard
+GET /api/dashboard/stats    # Estadísticas
+GET /api/dashboard/recent   # Actividad reciente
+```
+
+### Facturas
+```
+GET    /api/invoices        # Listar facturas
+POST   /api/invoices        # Crear factura
+GET    /api/invoices/{id}   # Ver factura
+PUT    /api/invoices/{id}   # Actualizar factura
+DELETE /api/invoices/{id}   # Eliminar factura
+```
+
+### Clientes
+```
+GET    /api/clients         # Listar clientes
+POST   /api/clients         # Crear cliente
+GET    /api/clients/{id}    # Ver cliente
+PUT    /api/clients/{id}    # Actualizar cliente
+DELETE /api/clients/{id}    # Eliminar cliente
+```
+
+## Instalación y Configuración
+
+1. **Instalar dependencias**
+   ```bash
+   composer install
+   ```
+
+2. **Configurar entorno**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+3. **Configurar base de datos**
+   ```bash
+   php artisan migrate
+   php artisan db:seed
+   ```
+
+4. **Configurar permisos**
+   ```bash
+   php artisan db:seed --class=RolesAndPermissionsSeeder
+   ```
+
+5. **Instalar Redis (opcional)**
+   - Windows: Descargar desde GitHub releases
+   - Linux: `sudo apt-get install redis-server`
+   - macOS: `brew install redis`
+
+## Comandos Útiles
+
+```bash
+# Limpiar y regenerar cache
+php artisan optimize:clear
+php artisan config:cache
+
+# Ver rutas API
+php artisan route:list --path=api
+
+# Ejecutar pruebas
+php artisan test
+
+# Ver información del cache
+php artisan cache:info --test
+```
+
+## Desarrollo y Testing
+
+El proyecto incluye pruebas unitarias y de integración. Para ejecutar las pruebas:
+
+```bash
+# Todas las pruebas
+php artisan test
+
+# Pruebas específicas
+php artisan test --filter=AuthTest
+php artisan test --filter=InvoiceTest
+```
+
+## Documentación API
+
+La documentación completa de la API está disponible en `API_DOCUMENTATION.md` con ejemplos de requests y responses para todos los endpoints.
+
+## Rendimiento y Optimización
+
+- **Cache inteligente** con invalidación automática
+- **Eager loading** para evitar consultas N+1
+- **Índices de base de datos** optimizados
+- **Middleware de autenticación** eficiente
+- **Compresión de respuestas** API
+
+## Seguridad
+
+- Validación de entrada robusta
+- Protección CSRF
+- Rate limiting en API
+- Logs de actividad
+- Sanitización de datos
+- Middleware de autorización
+
+## Licencia
+
+Este proyecto está bajo la licencia MIT.

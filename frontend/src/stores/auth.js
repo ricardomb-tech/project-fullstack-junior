@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { authService } from '../services/authService'
+import { showToast } from '../utils/toast'
 import router from '../router'
 
 export const useAuthStore = defineStore('auth', {
@@ -12,10 +13,18 @@ export const useAuthStore = defineStore('auth', {
 
   getters: {
     isAuthenticated: (state) => !!state.token,
-    isAdmin: (state) => state.user?.role === 'admin',
+    isAdmin: (state) => state.user?.role === 'admin' || state.user?.roles?.includes('admin') || state.user?.roles?.includes('super-admin'),
     userName: (state) => state.user?.name || '',
     userEmail: (state) => state.user?.email || '',
-    userRole: (state) => state.user?.role || 'user'
+    userRole: (state) => state.user?.role || 'user',
+    userRoles: (state) => state.user?.roles || [],
+    userPermissions: (state) => state.user?.permissions || [],
+    hasPermission: (state) => (permission) => {
+      return state.user?.permissions?.includes(permission) || state.user?.role === 'admin'
+    },
+    hasRole: (state) => (role) => {
+      return state.user?.roles?.includes(role) || state.user?.role === role
+    }
   },
 
   actions: {
@@ -29,11 +38,13 @@ export const useAuthStore = defineStore('auth', {
         this.token = response.data.token
         this.user = response.data.user
         
+        showToast.success(`¡Bienvenido, ${this.user.name}!`)
         router.push('/dashboard')
         
         return response
       } catch (error) {
         this.error = error.message || 'Error al iniciar sesión'
+        showToast.error(this.error)
         throw error
       } finally {
         this.loading = false
@@ -50,11 +61,13 @@ export const useAuthStore = defineStore('auth', {
         this.token = response.data.token
         this.user = response.data.user
         
+        showToast.success(`¡Cuenta creada exitosamente! Bienvenido, ${this.user.name}!`)
         router.push('/dashboard')
         
         return response
       } catch (error) {
         this.error = error.message || 'Error al registrar usuario'
+        showToast.error(this.error)
         throw error
       } finally {
         this.loading = false
@@ -72,6 +85,7 @@ export const useAuthStore = defineStore('auth', {
         this.user = null
         this.loading = false
         
+        showToast.info('Sesión cerrada correctamente')
         router.push('/login')
       }
     },
@@ -110,6 +124,43 @@ export const useAuthStore = defineStore('auth', {
 
     clearError() {
       this.error = null
+    },
+
+    // Role-based access methods
+    hasRole(role) {
+      return this.user?.role === role
+    },
+
+    canAccess(requiredRole) {
+      if (!this.user || !requiredRole) return false
+      
+      // Admin has access to everything
+      if (this.user.role === 'admin') return true
+      
+      // Exact role match
+      if (this.user.role === requiredRole) return true
+      
+      // Special cases: employees can access some customer views for support
+      if (requiredRole === 'customer' && this.user.role === 'employee') return true
+      
+      return false
+    },
+
+    getUserDashboardRoute() {
+      if (!this.user) return '/login'
+      
+      switch (this.user.role) {
+        case 'admin':
+          return '/admin/dashboard'
+        case 'employee':
+          return '/employee/dashboard'
+        case 'customer':
+          return '/customer/dashboard'
+        case 'accountant':
+          return '/accountant/dashboard'
+        default:
+          return '/dashboard'
+      }
     }
   }
 })

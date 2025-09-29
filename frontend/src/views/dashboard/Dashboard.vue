@@ -312,9 +312,18 @@ export default {
         loading.value = true
         const response = await dashboardService.getDashboardData()
         const data = response.data || response
-        stats.value = data.stats || {}
-        recentInvoices.value = data.recent_invoices || data.recentInvoices || []
-        recentActivity.value = data.recent_activity || data.recentActivity || []
+        
+        // Handle successful API response
+        if (data && data.stats) {
+          stats.value = data.stats
+          recentInvoices.value = data.recent_invoices || []
+          recentActivity.value = data.recent_activity || []
+          return
+        }
+        
+        // If API fails or returns unexpected data, log the error
+        console.warn('Unexpected dashboard data structure:', data)
+        
       } catch (error) {
         console.error('Error loading dashboard data:', error)
         // Mock data for testing

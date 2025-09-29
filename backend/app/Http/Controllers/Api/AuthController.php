@@ -92,6 +92,9 @@ class AuthController extends Controller
                         'email' => $user->email,
                         'role' => $user->role,
                         'is_active' => $user->is_active,
+                        'roles' => $user->getRoleNames(),
+                        'permissions' => $user->getAllPermissions()->pluck('name'),
+                        'display_role' => $user->getDisplayRole(),
                     ],
                     'token' => $token,
                     'expires_at' => now()->addDays(30)->toISOString(),
@@ -141,6 +144,9 @@ class AuthController extends Controller
                     'is_active' => $user->is_active,
                     'email_verified_at' => $user->email_verified_at,
                     'created_at' => $user->created_at,
+                    'roles' => $user->getRoleNames(),
+                    'permissions' => $user->getAllPermissions()->pluck('name'),
+                    'display_role' => $user->getDisplayRole(),
                 ]
             ]);
         } catch (\Exception $e) {
