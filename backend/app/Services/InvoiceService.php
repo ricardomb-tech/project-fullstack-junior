@@ -76,25 +76,45 @@ class InvoiceService
     /**
      * Update an existing invoice.
      */
-    public function update(int $id, array $data): Invoice
+    public function update(Invoice $invoice, array $data): Invoice
     {
-        return DB::transaction(function () use ($id, $data) {
-            $invoice = $this->invoiceRepository->findOrFail($id, ['*'], ['items', 'attachments']);
+        return DB::transaction(function () use ($invoice, $data) {
+            // Check if invoice can be edited
+            if (!$invoice->canBeEdited()) {
+                throw new \Exception('Esta factura no puede ser editada debido a su estado actual.');
+            }
 
-            // Update basic invoice data
-            $invoiceData = [
-                'client_id' => $data['client_id'] ?? $invoice->client_id,
-                'issue_date' => $data['issue_date'] ?? $invoice->issue_date,
-                'due_date' => $data['due_date'] ?? $invoice->due_date,
-                'description' => $data['description'] ?? $invoice->description,
-                'notes' => $data['notes'] ?? $invoice->notes,
-                'status' => $data['status'] ?? $invoice->status,
-            ];
+            // Get editable fields based on invoice status
+            $editableFields = $invoice->getEditableFields();
+            $invoiceData = [];
 
-            $invoice = $this->invoiceRepository->update($id, $invoiceData);
+            // Only update allowed fields
+            if (in_array('client_id', $editableFields) && isset($data['client_id'])) {
+                $invoiceData['client_id'] = $data['client_id'];
+            }
+            if (in_array('issue_date', $editableFields) && isset($data['issue_date'])) {
+                $invoiceData['issue_date'] = $data['issue_date'];
+            }
+            if (in_array('due_date', $editableFields) && isset($data['due_date'])) {
+                $invoiceData['due_date'] = $data['due_date'];
+            }
+            if (in_array('description', $editableFields) && isset($data['description'])) {
+                $invoiceData['description'] = $data['description'];
+            }
+            if (in_array('notes', $editableFields) && isset($data['notes'])) {
+                $invoiceData['notes'] = $data['notes'];
+            }
+            if (in_array('status', $editableFields) && isset($data['status'])) {
+                $invoiceData['status'] = $data['status'];
+            }
 
-            // Update items if provided
-            if (isset($data['items'])) {
+            // Update invoice data
+            if (!empty($invoiceData)) {
+                $invoice->update($invoiceData);
+            }
+
+            // Update items only if allowed
+            if (in_array('items', $editableFields) && isset($data['items'])) {
                 $this->updateInvoiceItems($invoice, $data['items']);
             }
 
@@ -115,19 +135,17 @@ class InvoiceService
     /**
      * Delete an invoice.
      */
-    public function delete(int $id): bool
+    public function delete(Invoice $invoice): bool
     {
-        $invoice = $this->invoiceRepository->findOrFail($id, ['*'], ['attachments']);
-
         // Delete associated files
         foreach ($invoice->attachments as $attachment) {
             Storage::delete($attachment->file_path);
         }
 
-        $deleted = $this->invoiceRepository->delete($id);
+        $deleted = $invoice->delete();
 
         if ($deleted) {
-            Log::info('Invoice deleted', ['invoice_id' => $id]);
+            Log::info('Invoice deleted', ['invoice_id' => $invoice->id]);
         }
 
         return $deleted;
@@ -136,22 +154,21 @@ class InvoiceService
     /**
      * Change invoice status.
      */
-    public function changeStatus(int $id, string $status): Invoice
+    public function changeStatus(Invoice $invoice, string $status): Invoice
     {
-        $invoice = $this->invoiceRepository->findOrFail($id);
         $oldStatus = $invoice->status;
 
-        $updatedInvoice = $this->invoiceRepository->updateStatus($id, $status);
+        $invoice->update(['status' => $status]);
 
         // Dispatch event for logging and other listeners
         \App\Events\InvoiceStatusChanged::dispatch(
-            $updatedInvoice,
+            $invoice,
             $oldStatus,
             $status,
             auth()->id()
         );
 
-        return $updatedInvoice;
+        return $invoice;
     }    /**
      * Get invoice by ID with relationships.
      */
@@ -179,25 +196,25 @@ class InvoiceService
     /**
      * Mark invoice as paid.
      */
-    public function markAsPaid(int $id): Invoice
+    public function markAsPaid(Invoice $invoice): Invoice
     {
-        return $this->changeStatus($id, 'paid');
+        return $this->changeStatus($invoice, 'paid');
     }
 
     /**
      * Mark invoice as sent.
      */
-    public function markAsSent(int $id): Invoice
+    public function markAsSent(Invoice $invoice): Invoice
     {
-        return $this->changeStatus($id, 'sent');
+        return $this->changeStatus($invoice, 'sent');
     }
 
     /**
      * Cancel invoice.
      */
-    public function cancel(int $id): Invoice
+    public function cancel(Invoice $invoice): Invoice
     {
-        return $this->changeStatus($id, 'cancelled');
+        return $this->changeStatus($invoice, 'cancelled');
     }
 
     /**
@@ -206,11 +223,14 @@ class InvoiceService
     private function addItemsToInvoice(Invoice $invoice, array $items): void
     {
         foreach ($items as $itemData) {
+            // Handle both 'price' and 'unit_price' field names for compatibility
+            $unitPrice = $itemData['unit_price'] ?? $itemData['price'] ?? 0;
+
             $item = new InvoiceItem([
-                'name' => $itemData['name'],
+                'name' => $itemData['description'], // Use description as name
                 'description' => $itemData['description'] ?? null,
                 'quantity' => $itemData['quantity'],
-                'unit_price' => $itemData['unit_price'],
+                'unit_price' => $unitPrice,
                 'tax_rate' => $itemData['tax_rate'] ?? 19.00,
             ]);
 

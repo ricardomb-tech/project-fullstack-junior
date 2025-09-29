@@ -22,6 +22,17 @@
 
     <!-- Form -->
     <Form @submit="handleSubmit" v-slot="{ errors: formErrors }" class="space-y-8">
+      <!-- Limited Edit Warning -->
+      <div v-if="isLimitedEdit" class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+        <div class="flex">
+          <i class="bi bi-exclamation-triangle text-yellow-400 mr-2"></i>
+          <div class="text-sm text-yellow-800">
+            <p class="font-medium">Edición Limitada</p>
+            <p>Esta factura tiene restricciones de edición debido a su estado actual ({{ form.status }}). Solo puedes modificar algunos campos.</p>
+          </div>
+        </div>
+      </div>
+
       <!-- Validation Summary -->
       <ValidationSummary 
         v-if="Object.keys(backendErrors).length > 0" 
@@ -64,10 +75,11 @@
                   v-model="form.client_id"
                   :class="[
                     'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                    formErrors.client_id ? 'border-red-300' : 'border-gray-300'
+                    formErrors.client_id ? 'border-red-300' : 'border-gray-300',
+                    !canEditField('client_id') ? 'bg-gray-100' : ''
                   ]"
                   rules="required"
-                  :disabled="loading || loadingClients"
+                  :disabled="loading || loadingClients || !canEditField('client_id')"
                 >
                   <option value="">Selecciona un cliente</option>
                   <option 
@@ -117,10 +129,11 @@
                 v-model="form.invoice_date"
                 :class="[
                   'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                  formErrors.invoice_date ? 'border-red-300' : 'border-gray-300'
+                  formErrors.invoice_date ? 'border-red-300' : 'border-gray-300',
+                  !canEditField('issue_date') ? 'bg-gray-100' : ''
                 ]"
                 rules="required"
-                :disabled="loading"
+                :disabled="loading || !canEditField('issue_date')"
               />
               <ErrorMessage name="invoice_date" class="mt-1 text-sm text-red-600" />
             </div>
@@ -137,10 +150,11 @@
                 v-model="form.due_date"
                 :class="[
                   'block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500',
-                  formErrors.due_date ? 'border-red-300' : 'border-gray-300'
+                  formErrors.due_date ? 'border-red-300' : 'border-gray-300',
+                  !canEditField('due_date') ? 'bg-gray-100' : ''
                 ]"
                 rules="required"
-                :disabled="loading"
+                :disabled="loading || !canEditField('due_date')"
               />
               <ErrorMessage name="due_date" class="mt-1 text-sm text-red-600" />
             </div>
@@ -160,6 +174,7 @@
                 :disabled="loading"
               >
                 <option value="draft">Borrador</option>
+                <option value="pending">Pendiente</option>
                 <option value="sent">Enviada</option>
                 <option value="paid">Pagada</option>
                 <option value="overdue">Vencida</option>
@@ -177,8 +192,10 @@
           <div class="flex justify-between items-center mb-4">
             <h3 class="text-lg leading-6 font-medium text-gray-900">
               Ítems de la Factura
+              <span v-if="!canEditField('items')" class="ml-2 text-sm text-gray-500">(Solo lectura)</span>
             </h3>
             <button
+              v-if="canEditField('items')"
               type="button"
               @click="addItem"
               class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
@@ -203,6 +220,7 @@
               <div class="flex justify-between items-start mb-4">
                 <h4 class="text-sm font-medium text-gray-900">Ítem {{ index + 1 }}</h4>
                 <button
+                  v-if="canEditField('items')"
                   type="button"
                   @click="removeItem(index)"
                   class="text-red-600 hover:text-red-800"
@@ -227,7 +245,7 @@
                       backendErrors[`items.${index}.description`] ? 'border-red-300' : 'border-gray-300'
                     ]"
                     placeholder="Descripción del producto/servicio"
-                    :disabled="loading"
+                    :disabled="loading || !canEditField('items')"
                   >
                   <p v-if="backendErrors[`items.${index}.description`]" class="mt-1 text-sm text-red-600">
                     {{ backendErrors[`items.${index}.description`] }}
@@ -250,7 +268,7 @@
                     ]"
                     min="1"
                     step="1"
-                    :disabled="loading"
+                    :disabled="loading || !canEditField('items')"
                   >
                   <p v-if="backendErrors[`items.${index}.quantity`]" class="mt-1 text-sm text-red-600">
                     {{ backendErrors[`items.${index}.quantity`] }}
@@ -273,7 +291,7 @@
                     ]"
                     min="0"
                     step="0.01"
-                    :disabled="loading"
+                    :disabled="loading || !canEditField('items')"
                   >
                   <p v-if="backendErrors[`items.${index}.price`]" class="mt-1 text-sm text-red-600">
                     {{ backendErrors[`items.${index}.price`] }}
@@ -392,6 +410,7 @@ export default {
     const loadingClients = ref(false)
     const submitError = ref('')
     const clients = ref([])
+    const editPermissions = ref({})
     
     const form = ref({
       client_id: '',
@@ -410,6 +429,14 @@ export default {
     const isEditing = computed(() => !!route.params.id)
     const invoiceId = computed(() => route.params.id)
     const isFormValid = computed(() => meta.value.valid && form.value.items.length > 0)
+    const canEditField = (fieldName) => {
+      if (!isEditing.value) return true
+      const editableFields = editPermissions.value.editable_fields || []
+      return editableFields.includes(fieldName)
+    }
+    const isLimitedEdit = computed(() => {
+      return isEditing.value && editPermissions.value.can_be_limited_edited && !editPermissions.value.can_be_fully_edited
+    })
     
     const subtotal = computed(() => {
       return form.value.items.reduce((sum, item) => {
@@ -473,17 +500,35 @@ export default {
       
       try {
         loading.value = true
-        const invoice = await invoiceService.getById(invoiceId.value)
+        
+        // Load invoice data and edit permissions in parallel
+        const [invoiceResponse, permissionsResponse] = await Promise.all([
+          invoiceService.getById(invoiceId.value),
+          invoiceService.getEditPermissions(invoiceId.value)
+        ])
+        
+        const invoice = invoiceResponse.data || invoiceResponse
+        editPermissions.value = permissionsResponse.data || {}
+        
+        // Check if invoice can be edited
+        if (!editPermissions.value.can_be_edited) {
+          submitError.value = 'Esta factura no puede ser editada debido a su estado actual'
+          return
+        }
         
         // Fill form with invoice data
         form.value = {
           client_id: invoice.client_id,
           invoice_number: invoice.invoice_number,
-          invoice_date: invoice.invoice_date,
-          due_date: invoice.due_date,
+          invoice_date: invoice.issue_date ? invoice.issue_date.split('T')[0] : '', // Format date for HTML input
+          due_date: invoice.due_date ? invoice.due_date.split('T')[0] : '', // Format date for HTML input
           status: invoice.status,
           notes: invoice.notes || '',
-          items: invoice.items || []
+          items: (invoice.items || []).map(item => ({
+            description: item.name || item.description,
+            quantity: item.quantity,
+            price: item.unit_price || item.price || 0
+          }))
         }
       } catch (error) {
         console.error('Error loading invoice:', error)
@@ -565,7 +610,8 @@ export default {
           items: form.value.items.map(item => ({
             description: item.description,
             quantity: item.quantity,
-            price: item.price,
+            price: item.price, // Keep price for frontend compatibility
+            unit_price: item.price, // Also send unit_price for backend
             total: item.quantity * item.price
           })),
           subtotal: subtotal.value,
@@ -612,8 +658,11 @@ export default {
       loadingClients,
       submitError,
       clients,
+      editPermissions,
       isEditing,
       isFormValid,
+      isLimitedEdit,
+      canEditField,
       subtotal,
       taxAmount,
       total,

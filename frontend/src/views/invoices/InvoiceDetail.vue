@@ -4,7 +4,7 @@
     <div class="mb-8">
       <div class="flex items-center">
         <router-link
-          to="/invoices"
+          :to="getBackRoute()"
           class="mr-4 text-gray-400 hover:text-gray-600"
         >
           <i class="bi bi-arrow-left text-xl"></i>
@@ -27,15 +27,15 @@
             Descargar PDF
           </button>
           <router-link
-            v-if="invoice?.status !== 'paid' && invoice?.status !== 'cancelled'"
-            :to="`/invoices/${invoiceId}/edit`"
+            v-if="canEditInvoice"
+            :to="getEditRoute()"
             class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
           >
             <i class="bi bi-pencil mr-2"></i>
-            Editar
+            {{ canFullyEditInvoice ? 'Editar' : 'Editar (Limitado)' }}
           </router-link>
           <button
-            v-if="invoice?.status === 'pending'"
+            v-if="invoice?.status === 'pending' || invoice?.status === 'sent' || invoice?.status === 'overdue'"
             @click="markAsPaid"
             :disabled="loading"
             class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
@@ -63,6 +63,17 @@
 
     <!-- Invoice Details -->
     <div v-else-if="invoice" class="space-y-6">
+      <!-- Edit Restrictions Notice -->
+      <div v-if="canEditInvoice && !canFullyEditInvoice" class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+        <div class="flex">
+          <i class="bi bi-exclamation-triangle text-yellow-400 mr-2"></i>
+          <div class="text-sm text-yellow-800">
+            <p class="font-medium">Edición Limitada</p>
+            <p>Esta factura tiene restricciones de edición debido a su estado actual. Solo puedes modificar algunos campos.</p>
+          </div>
+        </div>
+      </div>
+
       <!-- Invoice Info Card -->
       <div class="bg-white shadow rounded-lg">
         <div class="px-4 py-5 sm:p-6">
@@ -81,7 +92,7 @@
             
             <div>
               <dt class="text-sm font-medium text-gray-500">Fecha de Factura</dt>
-              <dd class="mt-1 text-sm text-gray-900">{{ formatDate(invoice.invoice_date) }}</dd>
+              <dd class="mt-1 text-sm text-gray-900">{{ formatDate(invoice.issue_date || invoice.invoice_date) }}</dd>
             </div>
             
             <div>
@@ -92,7 +103,7 @@
             <div>
               <dt class="text-sm font-medium text-gray-500">Total</dt>
               <dd class="mt-1 text-lg font-bold text-gray-900">
-                ${{ formatCurrency(invoice.total) }}
+                ${{ formatCurrency(invoice.total_amount || invoice.total) }}
               </dd>
             </div>
           </div>
@@ -180,7 +191,7 @@
               <tbody class="bg-white divide-y divide-gray-200">
                 <tr v-for="item in invoice.items" :key="item.id">
                   <td class="px-6 py-4 text-sm text-gray-900">
-                    {{ item.description }}
+                    {{ item.name || item.description }}
                   </td>
                   <td class="px-6 py-4 text-sm text-gray-900 text-right">
                     {{ item.quantity }}
@@ -189,7 +200,7 @@
                     ${{ formatCurrency(item.unit_price) }}
                   </td>
                   <td class="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                    ${{ formatCurrency(item.quantity * item.unit_price) }}
+                    ${{ formatCurrency(item.total || (item.quantity * item.unit_price)) }}
                   </td>
                 </tr>
               </tbody>
@@ -203,25 +214,16 @@
                 Subtotal ({{ invoice.items.length }} items)
               </div>
               <div class="text-sm text-gray-900">
-                ${{ formatCurrency(calculateSubtotal()) }}
+                ${{ formatCurrency(invoice.subtotal || calculateSubtotal()) }}
               </div>
             </div>
             
             <div v-if="invoice.tax_amount > 0" class="flex justify-between items-center mt-2">
               <div class="text-sm font-medium text-gray-500">
-                Impuestos ({{ invoice.tax_rate }}%)
+                Impuestos (19%)
               </div>
               <div class="text-sm text-gray-900">
                 ${{ formatCurrency(invoice.tax_amount) }}
-              </div>
-            </div>
-            
-            <div v-if="invoice.discount_amount > 0" class="flex justify-between items-center mt-2">
-              <div class="text-sm font-medium text-gray-500">
-                Descuento
-              </div>
-              <div class="text-sm text-gray-900">
-                -${{ formatCurrency(invoice.discount_amount) }}
               </div>
             </div>
             
@@ -230,7 +232,7 @@
                 Total
               </div>
               <div class="text-lg font-bold text-gray-900">
-                ${{ formatCurrency(invoice.total) }}
+                ${{ formatCurrency(invoice.total_amount || invoice.total) }}
               </div>
             </div>
           </div>
@@ -304,6 +306,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { invoiceService } from '../../services/invoiceService'
+import { getStatusText, getStatusClass, isOverdue } from '../../utils/invoiceStatus'
 
 export default {
   name: 'InvoiceDetail',
@@ -314,8 +317,34 @@ export default {
     const error = ref('')
     const invoice = ref(null)
     const successMessage = ref('')
+    const editPermissions = ref({})
     
     const invoiceId = computed(() => route.params.id)
+    const canEditInvoice = computed(() => editPermissions.value.can_be_edited || false)
+    const canFullyEditInvoice = computed(() => editPermissions.value.can_be_fully_edited || false)
+    
+    // Determine route based on current path
+    const getBackRoute = () => {
+      const currentPath = route.path
+      if (currentPath.includes('/admin/')) {
+        return '/admin/invoices'
+      } else if (currentPath.includes('/employee/')) {
+        return '/employee/invoices'
+      } else if (currentPath.includes('/customer/')) {
+        return '/customer/invoices'
+      }
+      return '/invoices'
+    }
+    
+    const getEditRoute = () => {
+      const currentPath = route.path
+      if (currentPath.includes('/admin/')) {
+        return `/admin/invoices/${invoiceId.value}/edit`
+      } else if (currentPath.includes('/employee/')) {
+        return `/employee/invoices/${invoiceId.value}/edit`
+      }
+      return `/invoices/${invoiceId.value}/edit`
+    }
     
     const formatCurrency = (amount) => {
       return new Intl.NumberFormat('es-CO', {
@@ -332,25 +361,7 @@ export default {
       })
     }
     
-    const isOverdue = (dueDate) => {
-      return new Date(dueDate) < new Date()
-    }
-    
-    const getStatusClass = (status, dueDate) => {
-      if (status === 'paid') return 'bg-green-100 text-green-800'
-      if (status === 'cancelled') return 'bg-gray-100 text-gray-800'
-      if (status === 'pending' && isOverdue(dueDate)) return 'bg-red-100 text-red-800'
-      if (status === 'pending') return 'bg-yellow-100 text-yellow-800'
-      return 'bg-gray-100 text-gray-800'
-    }
-    
-    const getStatusText = (status, dueDate) => {
-      if (status === 'paid') return 'Pagada'
-      if (status === 'cancelled') return 'Cancelada'
-      if (status === 'pending' && isOverdue(dueDate)) return 'Vencida'
-      if (status === 'pending') return 'Pendiente'
-      return status
-    }
+    // Status functions are now imported from utils
     
     const calculateSubtotal = () => {
       if (!invoice.value?.items) return 0
@@ -364,8 +375,14 @@ export default {
         loading.value = true
         error.value = ''
         
-        const invoiceData = await invoiceService.getById(invoiceId.value)
-        invoice.value = invoiceData
+        // Load invoice data and edit permissions in parallel
+        const [invoiceResponse, permissionsResponse] = await Promise.all([
+          invoiceService.getById(invoiceId.value),
+          invoiceService.getEditPermissions(invoiceId.value)
+        ])
+        
+        invoice.value = invoiceResponse.data || invoiceResponse
+        editPermissions.value = permissionsResponse.data || {}
         
       } catch (err) {
         console.error('Error loading invoice:', err)
@@ -403,16 +420,7 @@ export default {
     const downloadPDF = async () => {
       try {
         loading.value = true
-        const response = await invoiceService.downloadPDF(invoiceId.value)
-        
-        // Create blob and download
-        const blob = new Blob([response], { type: 'application/pdf' })
-        const url = window.URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = `factura-${invoice.value.invoice_number}.pdf`
-        link.click()
-        window.URL.revokeObjectURL(url)
+        await invoiceService.downloadPDF(invoiceId.value)
         
         successMessage.value = 'PDF descargado exitosamente'
         setTimeout(() => {
@@ -436,7 +444,12 @@ export default {
       error,
       invoice,
       successMessage,
+      editPermissions,
       invoiceId,
+      canEditInvoice,
+      canFullyEditInvoice,
+      getBackRoute,
+      getEditRoute,
       formatCurrency,
       formatDate,
       getStatusClass,

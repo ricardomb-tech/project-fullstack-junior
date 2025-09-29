@@ -24,6 +24,7 @@ import ClientForm from '../views/clients/ClientForm.vue'
 // Invoices
 import InvoicesList from '../views/invoices/InvoicesList.vue'
 import InvoiceForm from '../views/invoices/InvoiceForm.vue'
+import InvoiceDetail from '../views/invoices/InvoiceDetail.vue'
 
 const routes = [
   {
@@ -113,9 +114,29 @@ const routes = [
             component: () => import('../views/admin/InvoicesView.vue')
           },
           {
+            path: 'invoices/:id',
+            name: 'AdminInvoiceDetail',
+            component: InvoiceDetail
+          },
+          {
             path: 'clients',
             name: 'AdminClients',
-            component: () => import('../views/admin/ClientsView.vue')
+            component: ClientsList
+          },
+          {
+            path: 'clients/create',
+            name: 'AdminCreateClient',
+            component: ClientForm
+          },
+          {
+            path: 'clients/:id',
+            name: 'AdminClientDetail',
+            component: () => import('../views/clients/ClientDetail.vue')
+          },
+          {
+            path: 'clients/:id/edit',
+            name: 'AdminEditClient',
+            component: ClientForm
           },
           {
             path: 'settings',
@@ -146,9 +167,34 @@ const routes = [
             component: InvoiceForm
           },
           {
+            path: 'invoices/:id',
+            name: 'EmployeeInvoiceDetail',
+            component: InvoiceDetail
+          },
+          {
+            path: 'invoices/:id/edit',
+            name: 'EmployeeEditInvoice',
+            component: InvoiceForm
+          },
+          {
             path: 'clients',
             name: 'EmployeeClients',
             component: ClientsList
+          },
+          {
+            path: 'clients/create',
+            name: 'EmployeeCreateClient',
+            component: ClientForm
+          },
+          {
+            path: 'clients/:id',
+            name: 'EmployeeClientDetail',
+            component: () => import('../views/clients/ClientDetail.vue')
+          },
+          {
+            path: 'clients/:id/edit',
+            name: 'EmployeeEditClient',
+            component: ClientForm
           }
         ]
       },
@@ -210,6 +256,46 @@ const routes = [
       },
       
       // General routes (accessible by all authenticated users)
+      {
+        path: 'clients',
+        name: 'Clients',
+        component: ClientsList
+      },
+      {
+        path: 'clients/create',
+        name: 'CreateClient',
+        component: ClientForm
+      },
+      {
+        path: 'clients/:id',
+        name: 'ClientDetail',
+        component: () => import('../views/clients/ClientDetail.vue')
+      },
+      {
+        path: 'clients/:id/edit',
+        name: 'EditClient',
+        component: ClientForm
+      },
+      {
+        path: 'invoices',
+        name: 'Invoices',
+        component: InvoicesList
+      },
+      {
+        path: 'invoices/create',
+        name: 'CreateInvoice',
+        component: InvoiceForm
+      },
+      {
+        path: 'invoices/:id',
+        name: 'InvoiceDetail',
+        component: InvoiceDetail
+      },
+      {
+        path: 'invoices/:id/edit',
+        name: 'EditInvoice',
+        component: InvoiceForm
+      },
       {
         path: 'profile',
         name: 'UserProfile',

@@ -1,0 +1,17 @@
+<svg width="200" height="80" viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="200" height="80" fill="#1e40af" rx="8"/>
+
+  <!-- IGM Text -->
+  <text x="20" y="35" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="white">IGM</text>
+
+  <!-- Billing Text -->
+  <text x="20" y="55" font-family="Arial, sans-serif" font-size="14" fill="#cbd5e1">BILLING</text>
+
+  <!-- Icon/Symbol -->
+  <circle cx="150" cy="25" r="15" fill="white" opacity="0.2"/>
+  <path d="M142 25 L150 17 L158 25 L150 33 Z" fill="white"/>
+
+  <!-- Accent Line -->
+  <rect x="20" y="60" width="160" height="2" fill="#3b82f6"/>
+</svg>

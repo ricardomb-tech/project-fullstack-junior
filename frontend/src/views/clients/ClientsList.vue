@@ -12,7 +12,7 @@
       </div>
       <div class="mt-4 flex md:mt-0 md:ml-4">
         <router-link
-          to="/clients/create"
+          :to="createClientPath"
           class="ml-3 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
         >
           <i class="bi bi-plus mr-2"></i>
@@ -91,11 +91,9 @@
         <DataTable
           :data="clients"
           :columns="tableColumns"
-          :actions="tableActions"
           :loading="loading"
           empty-title="No hay clientes"
           empty-message="Aún no has registrado ningún cliente"
-          @action="handleTableAction"
         >
           <template #cell-name="{ item }">
             <div class="flex items-center">
@@ -139,6 +137,37 @@
 
           <template #cell-invoices="{ item }">
             {{ item.invoices_count || 0 }} facturas
+          </template>
+
+          <template #actions="{ item }">
+            <div class="flex space-x-2">
+              <button
+                @click="handleTableAction({ action: 'view', item })"
+                class="text-blue-600 hover:text-blue-900"
+                title="Ver detalles"
+              >
+                <i class="bi bi-eye"></i>
+              </button>
+              <button
+                @click="handleTableAction({ action: 'edit', item })"
+                class="text-yellow-600 hover:text-yellow-900"
+                title="Editar"
+              >
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button
+                @click="handleTableAction({ action: 'toggle-status', item })"
+                :class="[
+                  'hover:opacity-75',
+                  item.is_active 
+                    ? 'text-red-600 hover:text-red-900' 
+                    : 'text-green-600 hover:text-green-900'
+                ]"
+                :title="item.is_active ? 'Desactivar' : 'Activar'"
+              >
+                <i :class="item.is_active ? 'bi bi-x-circle' : 'bi bi-check-circle'"></i>
+              </button>
+            </div>
           </template>
         </DataTable>
       </div>
@@ -212,6 +241,8 @@
 
 <script>
 import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { useAuthStore } from '../../stores/auth'
 import { clientService } from '../../services/clientService'
 import { DataTable } from '../../components/common'
 
@@ -221,6 +252,10 @@ export default {
     DataTable
   },
   setup() {
+    const router = useRouter()
+    const route = useRoute()
+    const authStore = useAuthStore()
+    
     const loading = ref(true)
     const clients = ref([])
     const pagination = ref({
@@ -238,6 +273,17 @@ export default {
     })
     
     let searchTimeout = null
+    
+    // Compute base path based on current route context
+    const basePath = computed(() => {
+      const path = route.path
+      if (path.startsWith('/admin/')) return '/admin/clients'
+      if (path.startsWith('/employee/')) return '/employee/clients'
+      return '/clients'
+    })
+    
+    // Compute create client path
+    const createClientPath = computed(() => `${basePath.value}/create`)
     
     const visiblePages = computed(() => {
       if (!pagination.value) return []
@@ -387,26 +433,8 @@ export default {
       }
     ])
     
-    const tableActions = ref([
-      {
-        key: 'view',
-        icon: 'bi bi-eye',
-        title: 'Ver detalles',
-        class: 'text-blue-600 hover:text-blue-900'
-      },
-      {
-        key: 'edit',
-        icon: 'bi bi-pencil',
-        title: 'Editar',
-        class: 'text-yellow-600 hover:text-yellow-900'
-      },
-      {
-        key: 'toggle-status',
-        icon: 'bi bi-x-circle',
-        title: 'Cambiar estado',
-        class: 'text-red-600 hover:text-red-900'
-      }
-    ])
+    // We'll use slot-based actions instead of prop-based actions
+    const tableActions = ref([])
     
     const handleTableAction = ({ action, item }) => {
       if (!item?.id) {
@@ -416,10 +444,10 @@ export default {
       
       switch (action) {
         case 'view':
-          router.push(`/clients/${item.id}`)
+          router.push(`${basePath.value}/${item.id}`)
           break
         case 'edit':
-          router.push(`/clients/${item.id}/edit`)
+          router.push(`${basePath.value}/${item.id}/edit`)
           break
         case 'toggle-status':
           toggleClientStatus(item)
@@ -429,13 +457,12 @@ export default {
 
     const toggleClientStatus = async (client) => {
       try {
-        const newStatus = !client.is_active
-        await clientService.updateClientStatus(client.id, newStatus)
-        client.is_active = newStatus
+        await clientService.toggleStatus(client.id)
+        client.is_active = !client.is_active
         
         // Show success message
         // You can implement a toast notification here
-        console.log(`Cliente ${newStatus ? 'activado' : 'desactivado'} correctamente`)
+        console.log(`Cliente ${client.is_active ? 'activado' : 'desactivado'} correctamente`)
       } catch (error) {
         console.error('Error updating client status:', error)
         // Show error message
@@ -454,6 +481,8 @@ export default {
       visiblePages,
       tableColumns,
       tableActions,
+      basePath,
+      createClientPath,
       formatDate,
       loadClients,
       handleSearch,

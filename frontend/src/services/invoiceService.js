@@ -87,25 +87,45 @@ export const invoiceService = {
     }
   },
 
+  // Get invoice edit permissions
+  async getEditPermissions(id) {
+    try {
+      const response = await api.get(`/invoices/${id}/edit-permissions`)
+      return response.data
+    } catch (error) {
+      throw error.response?.data || { message: 'Error al obtener permisos de edición' }
+    }
+  },
+
   // Download invoice PDF
   async downloadPDF(id) {
     try {
       const response = await api.get(`/invoices/${id}/pdf`, {
         responseType: 'blob'
       })
-      
-      // Create blob link to download
-      const url = window.URL.createObjectURL(new Blob([response.data]))
+      // Validar tipo de archivo recibido
+      const contentType = response.headers['content-type']
+      if (!contentType || !contentType.includes('application/pdf') || !response.data) {
+        throw { message: 'No se recibió un PDF válido para descargar.' }
+      }
+      const blob = new Blob([response.data], { type: 'application/pdf' })
+      if (blob.size === 0) {
+        throw { message: 'El archivo PDF está vacío.' }
+      }
+      const url = window.URL.createObjectURL(blob)
       const link = document.createElement('a')
+      link.style.display = 'none'
       link.href = url
-      link.setAttribute('download', `factura-${id}.pdf`)
+      link.download = `factura-${id}.pdf`
       document.body.appendChild(link)
       link.click()
-      link.remove()
-      
-      return response.data
+      setTimeout(() => {
+        document.body.removeChild(link)
+        window.URL.revokeObjectURL(url)
+      }, 100)
+      return true
     } catch (error) {
-      throw error.response?.data || { message: 'Error al descargar PDF' }
+      throw error?.message || error.response?.data || { message: 'Error al descargar PDF' }
     }
   },
 
@@ -177,12 +197,33 @@ export const invoiceService = {
   // Download PDF (fixed for proper file download)
   async downloadPDF(id) {
     try {
+      // El token se agrega automáticamente por el interceptor de api.js
       const response = await api.get(`/invoices/${id}/pdf`, {
         responseType: 'blob'
       })
-      return response.data
+      // Validar tipo de archivo recibido
+      const contentType = response.headers['content-type']
+      if (!contentType || !contentType.includes('application/pdf') || !response.data) {
+        throw { message: 'No se recibió un PDF válido para descargar.' }
+      }
+      const blob = new Blob([response.data], { type: 'application/pdf' })
+      if (blob.size === 0) {
+        throw { message: 'El archivo PDF está vacío.' }
+      }
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.style.display = 'none'
+      link.href = url
+      link.download = `factura-${id}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      setTimeout(() => {
+        document.body.removeChild(link)
+        window.URL.revokeObjectURL(url)
+      }, 100)
+      return true
     } catch (error) {
-      throw error.response?.data || { message: 'Error al descargar PDF' }
+      throw error?.message || error.response?.data || { message: 'Error al descargar PDF' }
     }
   }
 }

@@ -19,7 +19,8 @@ class UpdateClientRequest extends FormRequest
      */
     public function rules(): array
     {
-        $clientId = $this->route('client');
+        $client = $this->route('client');
+        $clientId = is_object($client) ? $client->id : $client;
 
         return [
             'name' => [

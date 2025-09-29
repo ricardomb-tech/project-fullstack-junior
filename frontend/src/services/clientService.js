@@ -31,7 +31,7 @@ export const clientService = {
   async getById(id) {
     try {
       const response = await api.get(`/clients/${id}`)
-      return response.data
+      return response.data.data || response.data
     } catch (error) {
       throw error.response?.data || { message: 'Error al obtener cliente' }
     }
@@ -153,7 +153,7 @@ export const clientService = {
   async getClientInvoices(clientId, params = {}) {
     try {
       const response = await api.get(`/clients/${clientId}/invoices`, { params })
-      return response.data
+      return response.data.data || response.data || []
     } catch (error) {
       throw error.response?.data || { message: 'Error al obtener facturas del cliente' }
     }

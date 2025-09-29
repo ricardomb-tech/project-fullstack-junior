@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ClientRequest;
+use App\Http\Requests\Client\StoreClientRequest;
+use App\Http\Requests\Client\UpdateClientRequest;
 use App\Models\Client;
 use App\Services\ClientService;
 use Illuminate\Http\JsonResponse;
@@ -44,7 +45,7 @@ class ClientController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(ClientRequest $request): JsonResponse
+    public function store(StoreClientRequest $request): JsonResponse
     {
         try {
             $client = $this->clientService->create($request->validated());
@@ -67,11 +68,12 @@ class ClientController extends Controller
     public function show(Client $client): JsonResponse
     {
         try {
-            $clientWithInvoices = $this->clientService->getWithInvoices($client->id);
+            // Load the client with its invoices
+            $client->load('invoices');
 
             return response()->json([
                 'message' => 'Cliente obtenido exitosamente',
-                'data' => $clientWithInvoices
+                'data' => $client
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -84,10 +86,10 @@ class ClientController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(ClientRequest $request, Client $client): JsonResponse
+    public function update(UpdateClientRequest $request, Client $client): JsonResponse
     {
         try {
-            $updatedClient = $this->clientService->update($client, $request->validated());
+            $updatedClient = $this->clientService->update($client->id, $request->validated());
 
             return response()->json([
                 'message' => 'Cliente actualizado exitosamente',
@@ -113,7 +115,7 @@ class ClientController extends Controller
                 ], 400);
             }
 
-            $this->clientService->delete($client);
+            $this->clientService->delete($client->id);
 
             return response()->json([
                 'message' => 'Cliente eliminado exitosamente'
@@ -161,6 +163,46 @@ class ClientController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'message' => 'Error al obtener los clientes activos',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Get client invoices.
+     */
+    public function invoices(Client $client): JsonResponse
+    {
+        try {
+            $invoices = $this->clientService->getClientInvoices($client->id);
+
+            return response()->json([
+                'message' => 'Facturas del cliente obtenidas exitosamente',
+                'data' => $invoices
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener las facturas del cliente',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Get client statistics.
+     */
+    public function statistics(Client $client): JsonResponse
+    {
+        try {
+            $stats = $this->clientService->getClientStatistics($client->id);
+
+            return response()->json([
+                'message' => 'Estadísticas del cliente obtenidas exitosamente',
+                'data' => $stats
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener las estadísticas del cliente',
                 'error' => $e->getMessage()
             ], 500);
         }

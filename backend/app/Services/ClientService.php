@@ -74,12 +74,20 @@ class ClientService
     /**
      * Toggle client active status.
      */
-    public function toggleStatus(int $id): Client
+    public function toggleStatus($client): Client
     {
-        $client = $this->clientRepository->toggleStatus($id);
+        if (is_int($client)) {
+            $client = $this->clientRepository->find($client);
+            if (!$client) {
+                throw new \Exception('Cliente no encontrado');
+            }
+        }
+
+        $client->is_active = !$client->is_active;
+        $client->save();
 
         Log::info('Client status toggled', [
-            'client_id' => $id,
+            'client_id' => $client->id,
             'new_status' => $client->is_active ? 'active' : 'inactive'
         ]);
 
@@ -117,4 +125,44 @@ class ClientService
     {
         return $this->clientRepository->find($id);
     }
+
+    /**
+     * Get client invoices.
+     */
+    public function getClientInvoices(int $clientId): Collection
+    {
+        $client = $this->clientRepository->find($clientId);
+
+        if (!$client) {
+            throw new \Exception('Cliente no encontrado');
+        }
+
+        return $client->invoices()->with(['items'])->orderBy('created_at', 'desc')->get();
+    }
+
+    /**
+     * Get client statistics.
+     */
+    public function getClientStatistics(int $clientId): array
+    {
+        $client = $this->clientRepository->find($clientId);
+
+        if (!$client) {
+            throw new \Exception('Cliente no encontrado');
+        }
+
+        $invoices = $client->invoices;
+
+        return [
+            'total_invoices' => $invoices->count(),
+            'total_amount' => $invoices->sum('total'),
+            'pending_invoices' => $invoices->where('status', 'pending')->count(),
+            'paid_invoices' => $invoices->where('status', 'paid')->count(),
+            'cancelled_invoices' => $invoices->where('status', 'cancelled')->count(),
+            'overdue_invoices' => $invoices->where('status', 'pending')
+                ->where('due_date', '<', now())->count(),
+        ];
+    }
+
+
 }

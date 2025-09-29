@@ -4,7 +4,7 @@
     <div class="mb-8">
       <div class="flex items-center">
         <router-link
-          to="/clients"
+          :to="backPath"
           class="mr-4 text-gray-400 hover:text-gray-600"
         >
           <i class="bi bi-arrow-left text-xl"></i>
@@ -92,7 +92,7 @@
               <option value="CC">Cédula de Ciudadanía</option>
               <option value="CE">Cédula de Extranjería</option>
               <option value="NIT">NIT</option>
-              <option value="Pasaporte">Pasaporte</option>
+              <option value="PA">Pasaporte</option>
               <option value="TI">Tarjeta de Identidad</option>
             </Field>
             <ErrorMessage name="document_type" class="mt-1 text-sm text-red-600" />
@@ -254,7 +254,7 @@
         <!-- Form Actions -->
         <div class="mt-8 flex justify-end space-x-3">
           <router-link
-            to="/clients"
+            :to="backPath"
             class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
           >
             Cancelar
@@ -314,6 +314,14 @@ export default {
     const clientId = computed(() => route.params.id)
     const isFormValid = computed(() => meta.value.valid)
     
+    // Compute back path based on current route context
+    const backPath = computed(() => {
+      const path = route.path
+      if (path.startsWith('/admin/')) return '/admin/clients'
+      if (path.startsWith('/employee/')) return '/employee/clients'
+      return '/clients'
+    })
+    
     // Form validation is now handled by vee-validate
     
     const loadClient = async () => {
@@ -351,7 +359,7 @@ export default {
         }
         
         // Redirect to clients list
-        router.push('/clients')
+        router.push(backPath.value)
       } catch (error) {
         console.error('Submit error:', error)
         
@@ -377,6 +385,7 @@ export default {
       submitError,
       isEditing,
       isFormValid,
+      backPath,
       handleSubmit
     }
   }

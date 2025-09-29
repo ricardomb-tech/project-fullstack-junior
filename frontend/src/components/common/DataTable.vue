@@ -57,7 +57,7 @@
                 </button>
               </div>
             </th>
-            <th v-if="actions.length > 0" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th v-if="hasActions" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
               Acciones
             </th>
           </tr>
@@ -96,23 +96,25 @@
             </td>
 
             <!-- Actions Column -->
-            <td v-if="actions.length > 0" class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-              <div class="flex items-center justify-end space-x-2">
-                <button
-                  v-for="action in getAvailableActions(item)"
-                  :key="action.key"
-                  @click.stop="handleAction(action.key, item, index)"
-                  :class="[
-                    'text-sm',
-                    action.class || 'text-blue-600 hover:text-blue-900'
-                  ]"
-                  :title="action.title"
-                  :disabled="action.disabled && action.disabled(item)"
-                >
-                  <i v-if="action.icon" :class="action.icon"></i>
-                  <span v-else>{{ action.label }}</span>
-                </button>
-              </div>
+            <td v-if="hasActions" class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+              <slot name="actions" :item="item" :index="index">
+                <div class="flex items-center justify-end space-x-2">
+                  <button
+                    v-for="action in getAvailableActions(item)"
+                    :key="action.key"
+                    @click.stop="handleAction(action.key, item, index)"
+                    :class="[
+                      'text-sm',
+                      action.class || 'text-blue-600 hover:text-blue-900'
+                    ]"
+                    :title="action.title"
+                    :disabled="action.disabled && action.disabled(item)"
+                  >
+                    <i v-if="action.icon" :class="action.icon"></i>
+                    <span v-else>{{ action.label }}</span>
+                  </button>
+                </div>
+              </slot>
             </td>
           </tr>
         </tbody>
@@ -188,9 +190,13 @@ export default {
   
   emits: ['sort', 'action', 'row-click'],
   
-  setup(props, { emit }) {
+  setup(props, { emit, slots }) {
     const currentSort = ref(props.sortBy)
     const currentDirection = ref(props.sortDirection)
+    
+    const hasActions = computed(() => {
+      return props.actions.length > 0 || !!slots.actions
+    })
     
     const getValue = (item, key) => {
       return key.split('.').reduce((obj, k) => obj?.[k], item)
@@ -261,6 +267,7 @@ export default {
     }
     
     return {
+      hasActions,
       getValue,
       getItemKey,
       formatValue,

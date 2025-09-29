@@ -29,6 +29,31 @@ class Invoice extends Model
     ];
 
     /**
+     * Invoice status constants.
+     */
+    const STATUS_DRAFT = 'draft';
+    const STATUS_PENDING = 'pending';
+    const STATUS_SENT = 'sent';
+    const STATUS_PAID = 'paid';
+    const STATUS_OVERDUE = 'overdue';
+    const STATUS_CANCELLED = 'cancelled';
+
+    /**
+     * Get all available statuses.
+     */
+    public static function getStatuses(): array
+    {
+        return [
+            self::STATUS_DRAFT => 'Borrador',
+            self::STATUS_PENDING => 'Pendiente',
+            self::STATUS_SENT => 'Enviada',
+            self::STATUS_PAID => 'Pagada',
+            self::STATUS_OVERDUE => 'Vencida',
+            self::STATUS_CANCELLED => 'Cancelada',
+        ];
+    }
+
+    /**
      * The attributes that should be cast.
      *
      * @var array<string, string>
@@ -122,9 +147,102 @@ class Invoice extends Model
      */
     public function updateStatus(): void
     {
-        if ($this->status === 'sent' && $this->due_date < now()) {
-            $this->update(['status' => 'overdue']);
+        // Only update status if it's not paid or cancelled
+        if (!in_array($this->status, [self::STATUS_PAID, self::STATUS_CANCELLED])) {
+            if ($this->due_date < now()) {
+                $this->update(['status' => self::STATUS_OVERDUE]);
+            } elseif ($this->status === self::STATUS_DRAFT) {
+                $this->update(['status' => self::STATUS_PENDING]);
+            }
         }
+    }
+
+    /**
+     * Check if invoice is overdue.
+     */
+    public function isOverdue(): bool
+    {
+        return $this->due_date < now() && !in_array($this->status, [self::STATUS_PAID, self::STATUS_CANCELLED]);
+    }
+
+    /**
+     * Check if invoice is paid.
+     */
+    public function isPaid(): bool
+    {
+        return $this->status === self::STATUS_PAID;
+    }
+
+    /**
+     * Check if invoice can be edited.
+     */
+    public function canBeEdited(): bool
+    {
+        return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_PENDING, self::STATUS_SENT]);
+    }
+
+    /**
+     * Check if invoice can be fully edited (all fields).
+     */
+    public function canBeFullyEdited(): bool
+    {
+        return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_PENDING]);
+    }
+
+    /**
+     * Check if only limited fields can be edited.
+     */
+    public function canBeLimitedEdited(): bool
+    {
+        return $this->status === self::STATUS_SENT;
+    }
+
+    /**
+     * Get editable fields based on invoice status.
+     */
+    public function getEditableFields(): array
+    {
+        if ($this->canBeFullyEdited()) {
+            return ['client_id', 'issue_date', 'due_date', 'description', 'notes', 'items', 'status'];
+        }
+
+        if ($this->canBeLimitedEdited()) {
+            return ['due_date', 'notes', 'status']; // Solo fecha de vencimiento, notas y estado
+        }
+
+        return [];
+    }
+
+    /**
+     * Check if invoice can be cancelled.
+     */
+    public function canBeCancelled(): bool
+    {
+        return !in_array($this->status, [self::STATUS_PAID, self::STATUS_CANCELLED]);
+    }
+
+    /**
+     * Get status badge class for UI.
+     */
+    public function getStatusBadgeClass(): string
+    {
+        return match($this->status) {
+            self::STATUS_DRAFT => 'bg-gray-100 text-gray-800',
+            self::STATUS_PENDING => 'bg-yellow-100 text-yellow-800',
+            self::STATUS_SENT => 'bg-blue-100 text-blue-800',
+            self::STATUS_PAID => 'bg-green-100 text-green-800',
+            self::STATUS_OVERDUE => 'bg-red-100 text-red-800',
+            self::STATUS_CANCELLED => 'bg-gray-100 text-gray-800',
+            default => 'bg-gray-100 text-gray-800',
+        };
+    }
+
+    /**
+     * Get status display name.
+     */
+    public function getStatusDisplayName(): string
+    {
+        return self::getStatuses()[$this->status] ?? 'Desconocido';
     }
 
     /**

@@ -42,15 +42,22 @@ Route::middleware('auth:sanctum')->group(function () {
     // Client routes
     Route::apiResource('clients', ClientController::class);
     Route::post('/clients/{client}/toggle-status', [ClientController::class, 'toggleStatus']);
+    Route::get('/clients/{client}/invoices', [ClientController::class, 'invoices']);
+    Route::get('/clients/{client}/statistics', [ClientController::class, 'statistics']);
     Route::get('/clients-active', [ClientController::class, 'active']);
 
     // Invoice routes
     Route::apiResource('invoices', InvoiceController::class);
+    Route::get('/invoices/{invoice}/edit-permissions', [InvoiceController::class, 'getEditPermissions']);
     Route::post('/invoices/{invoice}/change-status', [InvoiceController::class, 'changeStatus']);
     Route::post('/invoices/{invoice}/mark-as-paid', [InvoiceController::class, 'markAsPaid']);
     Route::post('/invoices/{invoice}/mark-as-sent', [InvoiceController::class, 'markAsSent']);
     Route::post('/invoices/{invoice}/cancel', [InvoiceController::class, 'cancel']);
     Route::get('/invoices-statistics', [InvoiceController::class, 'statistics']);
+
+    // PDF routes
+    Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf']);
+    Route::get('/invoices/{invoice}/pdf-preview', [InvoiceController::class, 'previewPdf']);
 
     // ===== RUTAS POR ROLES =====
 

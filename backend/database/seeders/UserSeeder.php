@@ -61,6 +61,44 @@ class UserSeeder extends Seeder
             'is_active' => true,
         ]);
 
+            // Create accountant user
+            User::create([
+                'name' => 'Contador Principal',
+                'email' => 'contador@igmcolombia.com',
+                'email_verified_at' => now(),
+                'password' => Hash::make('Contador123!'),
+                'role' => 'accountant',
+                'is_active' => true,
+            ]);
+
+            // Create employee user
+            User::create([
+                'name' => 'Empleado Ejemplo',
+                'email' => 'empleado@igmcolombia.com',
+                'email_verified_at' => now(),
+                'password' => Hash::make('Empleado123!'),
+                'role' => 'employee',
+                'is_active' => true,
+            ]);
+
+        // Create client users
+        User::create([
+            'name' => 'Cliente Uno',
+            'email' => 'cliente1@igmcolombia.com',
+            'email_verified_at' => now(),
+            'password' => Hash::make('Cliente123!'),
+            'role' => 'customer',
+            'is_active' => true,
+        ]);
+        User::create([
+            'name' => 'Cliente Dos',
+            'email' => 'cliente2@igmcolombia.com',
+            'email_verified_at' => now(),
+            'password' => Hash::make('Cliente123!'),
+            'role' => 'customer',
+            'is_active' => true,
+        ]);
+
         // Create some inactive users for testing
         User::create([
             'name' => 'Usuario Inactivo',
