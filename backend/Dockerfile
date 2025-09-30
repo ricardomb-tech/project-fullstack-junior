@@ -1,3 +1,21 @@
+# Stage 1: Build dependencies
+FROM composer:2.5 AS vendor
+
+WORKDIR /app
+
+# Copia composer.json, composer.lock y artisan
+COPY composer.json composer.lock artisan ./
+# Si tienes composer.json en una subcarpeta, ajusta la ruta
+
+# Opcional: Si composer necesita otros archivos, agrégalos aquí
+# COPY app/ app/
+# COPY bootstrap/ bootstrap/
+# COPY config/ config/
+
+COPY . .
+RUN composer install --optimize-autoloader --no-dev
+
+# Stage 2: App image
 FROM php:8.2-fpm
 
 WORKDIR /var/www
@@ -14,15 +32,9 @@ RUN apt-get update && apt-get install -y \
     libpq-dev \
     && docker-php-ext-install pdo pdo_pgsql
 
-# Instala Composer
-COPY --from=composer:2.5 /usr/bin/composer /usr/bin/composer
-
-# Copia composer.lock y composer.json primero para aprovechar la cache
-COPY composer.lock composer.json ./
-RUN composer install --optimize-autoloader --no-dev
-
-# Copia el resto del código
-COPY . /var/www
+# Copia dependencias de Composer desde el stage anterior
+COPY --from=vendor /app/vendor ./vendor
+COPY . .
 
 # Permisos para Laravel
 RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache || true
