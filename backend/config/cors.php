@@ -17,22 +17,13 @@ return [
     'paths' => [
         'api/*',
         'auth/*',
-        'dashboard*',
-        'clients*',
-        'invoices*',
-        'admin/*',
-        'employee/*',
-        'customer/*',
-        'accountant/*',
-        'user/*',
-        'sanctum/csrf-cookie'
-    ],
+        'login',
+        'register',
+        '*'],
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => [
-        'https://prueba-tecnica-igmcolombia-fullstack.onrender.com',
-    ],
+    'allowed_origins' => ['*'],
 
     'allowed_origins_patterns' => [],
 
