@@ -9,9 +9,7 @@ use Carbon\Carbon;
 
 class AdminService
 {
-    /**
-     * Get dashboard statistics for admin
-     */
+    // Obtiene estadísticas del dashboard para el administrador
     public function getDashboardStats(): array
     {
         $currentMonth = Carbon::now()->startOfMonth();
@@ -34,9 +32,7 @@ class AdminService
         ];
     }
 
-    /**
-     * Get users with role requests
-     */
+    // Obtiene usuarios con solicitudes de rol
     public function getUsersWithRoleRequests()
     {
         return User::whereNotNull('role_request')
@@ -46,9 +42,7 @@ class AdminService
             ->get();
     }
 
-    /**
-     * Approve role request
-     */
+    // Aprueba la solicitud de rol
     public function approveRoleRequest(int $userId): bool
     {
         $user = User::findOrFail($userId);
@@ -67,9 +61,7 @@ class AdminService
         return true;
     }
 
-    /**
-     * Reject role request
-     */
+    // Rechaza la solicitud de rol
     public function rejectRoleRequest(int $userId, string $reason = null): bool
     {
         $user = User::findOrFail($userId);
@@ -87,9 +79,7 @@ class AdminService
         return true;
     }
 
-    /**
-     * Get monthly revenue data for charts
-     */
+    // Obtiene datos de ingresos mensuales para gráficos
     public function getMonthlyRevenueData(): array
     {
         $monthlyData = Invoice::where('status', 'paid')
@@ -114,9 +104,7 @@ class AdminService
         })->toArray();
     }
 
-    /**
-     * Get user registration statistics
-     */
+    // Obtiene estadísticas de registro de usuarios
     public function getUserRegistrationStats(): array
     {
         $monthlyRegistrations = User::where('created_at', '>=', Carbon::now()->subYear())
@@ -138,9 +126,7 @@ class AdminService
         })->toArray();
     }
 
-    /**
-     * Get system configuration
-     */
+    // Obtiene la configuración del sistema
     public function getSystemConfig(): array
     {
         return [
@@ -153,14 +139,11 @@ class AdminService
         ];
     }
 
-    /**
-     * Update system configuration
-     */
+    // Actualiza la configuración del sistema
     public function updateSystemConfig(array $config): bool
     {
-        // Here you would implement logic to update system configuration
-        // For now, we'll just return true as this would typically involve
-        // updating environment variables or database settings
+    // Aquí se implementaría la lógica para actualizar la configuración del sistema
+    // Por ahora, solo retorna true; normalmente implicaría actualizar variables de entorno o la base de datos
         return true;
     }
 }

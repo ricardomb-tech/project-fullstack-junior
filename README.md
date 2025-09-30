@@ -386,6 +386,8 @@ npm run dev
 
 - **Administrador:** admin@igmcolombia.com / Admin123!
 - **Empleado:** empleado@igmcolombia.com / Empleado123!
+- **Secundario Admin:** ricardo.garcia@igmcolombia.com / Admin123!
+
 
 ### Construcción
 

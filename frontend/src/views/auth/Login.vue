@@ -17,10 +17,22 @@
             <div class="text-blue-100">
               <div class="font-medium mb-3 text-lg">Credenciales de prueba:</div>
               <div class="space-y-2 text-sm">
-                <div class="text-blue-50"><strong>👑 Admin:</strong> admin@igmcolombia.com / Admin123!</div>
-                <div class="text-blue-50"><strong>👨‍💼 Empleado:</strong> empleado@igmcolombia.com / Empleado123!</div>
-                <div class="text-blue-50"><strong>🧮 Contador:</strong> contador@igmcolombia.com / Contador123!</div>
-                <div class="text-blue-50"><strong>🏢 Cliente:</strong> cliente1@igmcolombia.com/ Cliente123!</div>
+                <button
+                  class="w-full text-left text-blue-50 hover:bg-blue-800 rounded px-2 py-1 transition-colors"
+                  @click="fillCredentials('admin@igmcolombia.com', 'Admin123!')"
+                  type="button"
+                >
+                  <strong>👑 Admin:</strong> admin@igmcolombia.com / Admin123!
+                  <span class="ml-2 text-xs bg-blue-900 rounded px-2 py-0.5">Usar</span>
+                </button>
+                <button
+                  class="w-full text-left text-blue-50 hover:bg-blue-800 rounded px-2 py-1 transition-colors"
+                  @click="fillCredentials('empleado@igmcolombia.com', 'Empleado123!')"
+                  type="button"
+                >
+                  <strong>👨‍💼 Empleado:</strong> empleado@igmcolombia.com / Empleado123!
+                  <span class="ml-2 text-xs bg-blue-900 rounded px-2 py-0.5">Usar</span>
+                </button>
               </div>
             </div>
           </div>

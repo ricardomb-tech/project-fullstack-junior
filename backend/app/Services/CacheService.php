@@ -120,17 +120,16 @@ class CacheService
      */
     private static function clearCacheByPattern(string $pattern): void
     {
-        // For database cache, we'll need to query and delete matching keys
-        // This is a simplified implementation
+    // Para caché en base de datos, se debe consultar y eliminar claves coincidentes (implementación simplificada)
         $today = now()->format('Y-m-d');
         $currentHour = now()->format('H');
 
-        // Clear current and previous hours
+        // Limpia horas actuales y previas
         for ($h = max(0, $currentHour - 1); $h <= min(23, $currentHour + 1); $h++) {
             $key = $pattern . $today . '-' . str_pad($h, 2, '0', STR_PAD_LEFT);
             Cache::forget($key);
 
-            // For minute-based keys
+            // Para claves basadas en minutos
             for ($m = 0; $m < 60; $m += 5) {
                 $minuteKey = $key . '-' . str_pad($m, 2, '0', STR_PAD_LEFT);
                 Cache::forget($minuteKey);
