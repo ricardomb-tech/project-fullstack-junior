@@ -11,15 +11,65 @@ use Illuminate\Http\JsonResponse;
 
 class AdminController extends Controller
 {
-    protected AdminService $adminService;
-    protected UserService $userService;
+    // ...existing code...
+    /**
+     * Get pending user requests (users not active)
+     */
+    public function getPendingUsers(): JsonResponse
+    {
+        try {
+            $users = User::where('is_active', false)->get();
+            return response()->json($users);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener usuarios pendientes',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Approve a user (activate)
+     */
+    public function approveUser($userId): JsonResponse
+    {
+        try {
+            $user = User::findOrFail($userId);
+            $user->is_active = true;
+            $user->save();
+            return response()->json(['message' => 'Usuario aprobado', 'user' => $user]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al aprobar usuario',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Reject a user (delete)
+     */
+    public function rejectUser($userId): JsonResponse
+    {
+        try {
+            $user = User::findOrFail($userId);
+            $user->delete();
+            return response()->json(['message' => 'Usuario rechazado']);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al rechazar usuario',
+                'error' => $e->getMessage()
+            ], 500);
+    }
+}
+
+protected AdminService $adminService;
+protected UserService $userService;
 
     public function __construct(AdminService $adminService, UserService $userService)
     {
-        $this->adminService = $adminService;
-        $this->userService = $userService;
-        $this->middleware('auth:sanctum');
-        $this->middleware('role:admin');
+    $this->adminService = $adminService;
+    $this->userService = $userService;
     }
 
     /**
@@ -35,6 +85,11 @@ class AdminController extends Controller
                 'data' => $stats
             ]);
         } catch (\Exception $e) {
+            \Log::error('Error en getDashboardStats', [
+                'exception' => $e,
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
             return response()->json([
                 'success' => false,
                 'message' => 'Error al obtener estadísticas',

@@ -1,5 +1,9 @@
 <template>
   <div>
+    <!-- Aviso de desarrollo -->
+    <div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mb-4">
+      <strong>¡Aviso!</strong> Este sistema está en desarrollo. Algunas funciones pueden no estar disponibles o cambiar.
+    </div>
     <!-- Header -->
     <div class="md:flex md:items-center md:justify-between mb-8">
       <div class="flex-1 min-w-0">
@@ -248,13 +252,12 @@
                   >
                     Ver
                   </button>
-                  <button 
-                    v-if="invoice.status === 'sent'"
-                    @click="markAsReceived(invoice.id)"
-                    class="text-green-600 hover:text-green-900"
-                  >
-                    Confirmar Recibido
-                  </button>
+                    <button 
+                      @click="downloadInvoice(invoice.id)"
+                      class="text-gray-600 hover:text-gray-900"
+                    >
+                      Descargar
+                    </button>
                 </td>
               </tr>
             </tbody>
@@ -266,17 +269,12 @@
 </template>
 
 <script>
-import { ref, onMounted, computed } from 'vue'
-import { useAuthStore } from '@/stores/auth'
-import { useRouter } from 'vue-router'
-import api from '@/services/api'
-
 export default {
   name: 'CustomerDashboard',
   setup() {
     const authStore = useAuthStore()
     const router = useRouter()
-    
+
     const stats = ref({
       totalInvoices: 0,
       paidInvoices: 0,
@@ -285,89 +283,106 @@ export default {
       totalAmount: 0,
       lastPayment: null
     })
-    
+
     const recentInvoices = ref([])
-    
+
     const user = computed(() => authStore.user)
-    
-    const loadData = async () => {
-      try {
-        const [statsResponse, invoicesResponse] = await Promise.all([
-          api.get('/customer/dashboard'),
-          api.get('/customer/my-invoices?limit=10')
-        ])
-        
-        stats.value = statsResponse.data.stats
-        recentInvoices.value = invoicesResponse.data.data
-      } catch (error) {
-        console.error('Error loading customer dashboard:', error)
+
+        // Descargar factura PDF
+        const downloadInvoice = async (id) => {
+          try {
+            const response = await api.get(`/customer/invoices/${id}/download`, { responseType: 'blob' });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `Factura_${id}.pdf`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+          } catch (error) {
+            console.error('Error descargando la factura:', error);
+          }
+        };
+
+        const loadData = async () => {
+          try {
+            const [statsResponse, invoicesResponse] = await Promise.all([
+              api.get('/customer/dashboard'),
+              api.get('/customer/my-invoices?limit=10')
+            ])
+
+            stats.value = statsResponse.data.stats
+            recentInvoices.value = invoicesResponse.data.data
+          } catch (error) {
+            console.error('Error loading customer dashboard:', error)
+          }
+        }
+
+        const navigateTo = (path) => {
+          router.push(path)
+        }
+
+        const viewInvoice = (id) => {
+          router.push(`/invoices/${id}`)
+        }
+
+        const markAsReceived = async (id) => {
+          try {
+            await api.post(`/customer/invoices/${id}/mark-as-received`)
+            await loadData() // Reload data
+          } catch (error) {
+            console.error('Error marking invoice as received:', error)
+          }
+        }
+
+        const logout = async () => {
+          await authStore.logout()
+          router.push('/login')
+        }
+
+        const formatDate = (date) => {
+          return new Date(date).toLocaleDateString('es-ES')
+        }
+
+        const getStatusText = (status) => {
+          const statusMap = {
+            draft: 'Borrador',
+            sent: 'Enviada',
+            paid: 'Pagada',
+            overdue: 'Vencida',
+            cancelled: 'Cancelada'
+          }
+          return statusMap[status] || status
+        }
+
+        const getStatusBadgeClass = (status) => {
+          const classMap = {
+            draft: 'bg-gray-100 text-gray-800',
+            sent: 'bg-blue-100 text-blue-800',
+            paid: 'bg-green-100 text-green-800',
+            overdue: 'bg-red-100 text-red-800',
+            cancelled: 'bg-red-100 text-red-800'
+          }
+          return classMap[status] || 'bg-gray-100 text-gray-800'
+        }
+
+        onMounted(() => {
+          loadData()
+        })
+
+        return {
+          stats,
+          recentInvoices,
+          user,
+          navigateTo,
+          viewInvoice,
+          markAsReceived,
+          logout,
+          formatDate,
+          getStatusText,
+          getStatusBadgeClass,
+          downloadInvoice
+        }
       }
     }
-    
-    const navigateTo = (path) => {
-      router.push(path)
-    }
-    
-    const viewInvoice = (id) => {
-      router.push(`/invoices/${id}`)
-    }
-    
-    const markAsReceived = async (id) => {
-      try {
-        await api.post(`/customer/invoices/${id}/mark-as-received`)
-        await loadData() // Reload data
-      } catch (error) {
-        console.error('Error marking invoice as received:', error)
-      }
-    }
-    
-    const logout = async () => {
-      await authStore.logout()
-      router.push('/login')
-    }
-    
-    const formatDate = (date) => {
-      return new Date(date).toLocaleDateString('es-ES')
-    }
-    
-    const getStatusText = (status) => {
-      const statusMap = {
-        draft: 'Borrador',
-        sent: 'Enviada',
-        paid: 'Pagada',
-        overdue: 'Vencida',
-        cancelled: 'Cancelada'
-      }
-      return statusMap[status] || status
-    }
-    
-    const getStatusBadgeClass = (status) => {
-      const classMap = {
-        draft: 'bg-gray-100 text-gray-800',
-        sent: 'bg-blue-100 text-blue-800',
-        paid: 'bg-green-100 text-green-800',
-        overdue: 'bg-red-100 text-red-800',
-        cancelled: 'bg-red-100 text-red-800'
-      }
-      return classMap[status] || 'bg-gray-100 text-gray-800'
-    }
-    
-    onMounted(() => {
-      loadData()
-    })
-    
-    return {
-      stats,
-      recentInvoices,
-      user,
-      navigateTo,
-      viewInvoice,
-      markAsReceived,
-      logout,
-      formatDate,
-      getStatusText,
-      getStatusBadgeClass
-    }
-  }
-}
 </script>

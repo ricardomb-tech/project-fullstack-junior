@@ -133,12 +133,12 @@ class Invoice extends Model
     {
         $subtotal = $this->items->sum('subtotal');
         $taxAmount = $this->items->sum('tax_amount');
-        $total = $subtotal + $taxAmount;
+        $total_amount = $subtotal + $taxAmount;
 
         return [
             'subtotal' => round($subtotal, 2),
             'tax_amount' => round($taxAmount, 2),
-            'total_amount' => round($total, 2),
+            'total_amount' => round($total_amount, 2),
         ];
     }
 

@@ -17,7 +17,7 @@
             <div class="text-blue-100">
               <div class="font-medium mb-3 text-lg">Credenciales de prueba:</div>
               <div class="space-y-2 text-sm">
-                <div class="text-blue-50"><strong>👑 Admin:</strong> admin@igmcolombia.com / admin123</div>
+                <div class="text-blue-50"><strong>👑 Admin:</strong> admin@igmcolombia.com / Admin123!</div>
                 <div class="text-blue-50"><strong>👨‍💼 Empleado:</strong> empleado@igmcolombia.com / Empleado123!</div>
                 <div class="text-blue-50"><strong>🧮 Contador:</strong> contador@igmcolombia.com / Contador123!</div>
                 <div class="text-blue-50"><strong>🏢 Cliente:</strong> cliente1@igmcolombia.com/ Cliente123!</div>

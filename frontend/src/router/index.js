@@ -104,6 +104,11 @@ const routes = [
             component: () => import('../views/admin/RoleRequestsView.vue')
           },
           {
+            path: 'user-requests',
+            name: 'AdminUserRequests',
+            component: () => import('../views/admin/UserRequestsView.vue')
+          },
+          {
             path: 'reports',
             name: 'AdminReports',
             component: () => import('../views/admin/ReportsView.vue')

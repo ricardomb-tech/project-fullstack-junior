@@ -30,24 +30,50 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     async login(credentials) {
       try {
-        this.loading = true
-        this.error = null
-        
-        const response = await authService.login(credentials)
-        
-        this.token = response.data.token
-        this.user = response.data.user
-        
-        showToast.success(`¡Bienvenido, ${this.user.name}!`)
-        router.push('/dashboard')
-        
-        return response
+        this.loading = true;
+        this.error = null;
+
+        const response = await authService.login(credentials);
+
+        if (response && response.data && response.data.token && response.data.user) {
+          this.token = response.data.token;
+          this.user = response.data.user;
+          showToast.success(`¡Bienvenido, ${this.user.name}!`);
+          // Redirección según rol principal o roles asignados
+          const roles = this.user.roles || [];
+          let route = '/dashboard';
+          if (this.user.role === 'admin' || roles.includes('admin')) {
+            route = '/admin/dashboard';
+          } else if (this.user.role === 'employee' || roles.includes('employee')) {
+            route = '/employee/dashboard';
+          } else if (this.user.role === 'accountant' || roles.includes('accountant')) {
+            route = '/accountant/dashboard';
+          } else if (this.user.role === 'customer' || roles.includes('customer')) {
+            route = '/customer/dashboard';
+          }
+          router.push(route);
+          return response;
+        } else {
+          const inactiveMsg = response?.message || 'Error al iniciar sesión';
+          this.error = inactiveMsg;
+          showToast.error(inactiveMsg);
+          throw new Error(inactiveMsg);
+        }
       } catch (error) {
-        this.error = error.message || 'Error al iniciar sesión'
-        showToast.error(this.error)
-        throw error
+        if (error.response && error.response.status === 403) {
+          const inactiveMsg = error.response.data?.message || 'Su cuenta está inactiva. Contacte al administrador.';
+          this.error = inactiveMsg;
+          showToast.error(inactiveMsg);
+        } else if (error.response && error.response.data && error.response.data.message) {
+          this.error = error.response.data.message;
+          showToast.error(this.error);
+        } else {
+          this.error = error.message || 'Error al iniciar sesión';
+          showToast.error(this.error);
+        }
+        throw error;
       } finally {
-        this.loading = false
+        this.loading = false;
       }
     },
 
@@ -55,15 +81,13 @@ export const useAuthStore = defineStore('auth', {
       try {
         this.loading = true
         this.error = null
-        
+
         const response = await authService.register(userData)
-        
-        this.token = response.data.token
-        this.user = response.data.user
-        
-        showToast.success(`¡Cuenta creada exitosamente! Bienvenido, ${this.user.name}!`)
-        router.push('/dashboard')
-        
+
+        // No guardar token ni usuario, solo mostrar mensaje y redirigir al login
+        showToast.success('¡Registro exitoso! Debe esperar la aprobación del administrador para poder ingresar.')
+        router.push('/login')
+
         return response
       } catch (error) {
         this.error = error.message || 'Error al registrar usuario'

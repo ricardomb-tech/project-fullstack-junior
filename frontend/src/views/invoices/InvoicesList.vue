@@ -183,6 +183,15 @@
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <div class="flex items-center space-x-2">
+                    <button
+                      v-if="isAdmin"
+                      @click="openDeleteModal(invoice)"
+                      :disabled="invoice.status === 'paid'"
+                      class="text-red-600 hover:text-red-900 disabled:opacity-50 disabled:cursor-not-allowed"
+                      title="Eliminar"
+                    >
+                      <i class="bi bi-trash"></i>
+                    </button>
                     <router-link
                       :to="`/invoices/${invoice.id}`"
                       class="text-blue-600 hover:text-blue-900"
@@ -222,7 +231,6 @@
       </div>
     </div>
 
-    <!-- Pagination -->
     <div v-if="pagination.total > pagination.per_page" class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6 mt-6 rounded-lg shadow">
       <div class="flex-1 flex justify-between sm:hidden">
         <button
@@ -285,12 +293,37 @@
         </div>
       </div>
     </div>
+
+    <div v-if="errorMessage" class="mt-4 text-sm text-red-600 text-center">
+      {{ errorMessage }}
+    </div>
+
+    <!-- Modal de confirmación -->
+    <div v-if="showDeleteModal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-30 z-50">
+      <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
+        <div class="flex flex-col items-center">
+          <div class="mb-4">
+            <i class="bi bi-exclamation-triangle text-red-500 text-4xl"></i>
+          </div>
+          <h2 class="text-xl font-bold mb-2">Eliminar Factura</h2>
+          <p class="mb-4 text-center">
+            ¿Estás seguro de que deseas eliminar la factura <b>#{{ facturaSeleccionada?.invoice_number }}</b>?<br>
+            <span class="text-gray-500 text-sm">Esta acción no se puede deshacer.</span>
+          </p>
+          <div class="flex justify-center gap-4">
+            <button @click="closeDeleteModal" class="px-4 py-2 bg-gray-200 rounded text-gray-700">Cancelar</button>
+            <button @click="confirmDeleteInvoice" class="px-4 py-2 bg-red-600 text-white rounded">Eliminar</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script>
 import { ref, computed, onMounted } from 'vue'
 import { invoiceService } from '../../services/invoiceService'
+import { useAuthStore } from '../../stores/auth'
 
 export default {
   name: 'InvoicesList',
@@ -511,6 +544,63 @@ export default {
       }
     }
     
+    const auth = useAuthStore()
+    const isAdmin = computed(() => auth.isAdmin)
+    
+    const errorMessage = ref('');
+    
+    const deleteInvoice = async (invoice) => {
+      errorMessage.value = '';
+      if (!confirm('¿Está seguro de eliminar esta factura?')) return;
+      try {
+        loading.value = true;
+        await invoiceService.delete(invoice.id);
+        await loadInvoices(); // Recarga la lista desde el backend
+      } catch (err) {
+        if (err?.response?.data?.message) {
+          errorMessage.value = err.response.data.message;
+        } else {
+          errorMessage.value = 'Error al eliminar la factura';
+        }
+        console.error('Error eliminando factura:', err);
+      } finally {
+        loading.value = false;
+      }
+    };
+    
+    // Nueva lógica para el modal de eliminación
+    const showDeleteModal = ref(false);
+    const facturaSeleccionada = ref(null);
+    
+    const openDeleteModal = (invoice) => {
+      facturaSeleccionada.value = invoice;
+      showDeleteModal.value = true;
+    };
+    
+    const closeDeleteModal = () => {
+      showDeleteModal.value = false;
+      facturaSeleccionada.value = null;
+    };
+    
+    const confirmDeleteInvoice = async () => {
+      errorMessage.value = '';
+      try {
+        loading.value = true;
+        await invoiceService.delete(facturaSeleccionada.value.id);
+        await loadInvoices();
+        closeDeleteModal();
+      } catch (err) {
+        if (err?.response?.data?.message) {
+          errorMessage.value = err.response.data.message;
+        } else {
+          errorMessage.value = 'Error al eliminar la factura';
+        }
+        closeDeleteModal();
+      } finally {
+        loading.value = false;
+      }
+    };
+    
     onMounted(() => {
       loadInvoices()
     })
@@ -530,7 +620,14 @@ export default {
       handleSearch,
       changePage,
       downloadPDF,
-      markAsPaid
+      markAsPaid,
+      isAdmin,
+      deleteInvoice,
+      errorMessage,
+      showDeleteModal,
+      openDeleteModal,
+      closeDeleteModal,
+      confirmDeleteInvoice
     }
   }
 }

@@ -41,47 +41,9 @@
                 >
                   <i class="bi bi-file-pdf" :class="{ 'animate-spin': downloading.users === 'pdf' }"></i>
                 </button>
-                <button
-                  @click="downloadReport('users', 'excel')"
-                  :disabled="downloading.users"
-                  class="p-2 text-green-600 hover:bg-green-50 rounded-full transition-colors"
-                  title="Descargar Excel"
-                >
-                  <i class="bi bi-file-excel" :class="{ 'animate-spin': downloading.users === 'excel' }"></i>
-                </button>
-                <button
-                  @click="downloadReport('users', 'csv')"
-                  :disabled="downloading.users"
-                  class="p-2 text-blue-600 hover:bg-blue-50 rounded-full transition-colors"
-                  title="Descargar CSV"
-                >
-                  <i class="bi bi-filetype-csv" :class="{ 'animate-spin': downloading.users === 'csv' }"></i>
-                </button>
               </div>
             </div>
             
-            <div class="flex items-center justify-between">
-              <div>
-                <h5 class="font-medium text-gray-900">Usuarios Activos</h5>
-                <p class="text-sm text-gray-500">Solo usuarios con estado activo</p>
-              </div>
-              <div class="flex gap-2">
-                <button
-                  @click="downloadReport('active-users', 'pdf')"
-                  :disabled="downloading.activeUsers"
-                  class="p-2 text-red-600 hover:bg-red-50 rounded-full transition-colors"
-                >
-                  <i class="bi bi-file-pdf" :class="{ 'animate-spin': downloading.activeUsers === 'pdf' }"></i>
-                </button>
-                <button
-                  @click="downloadReport('active-users', 'excel')"
-                  :disabled="downloading.activeUsers"
-                  class="p-2 text-green-600 hover:bg-green-50 rounded-full transition-colors"
-                >
-                  <i class="bi bi-file-excel" :class="{ 'animate-spin': downloading.activeUsers === 'excel' }"></i>
-                </button>
-              </div>
-            </div>
           </div>
           
           <div class="mt-6 pt-4 border-t border-gray-200">
@@ -125,13 +87,7 @@
                 >
                   <i class="bi bi-file-pdf" :class="{ 'animate-spin': downloading.monthlyInvoices === 'pdf' }"></i>
                 </button>
-                <button
-                  @click="downloadReport('monthly-invoices', 'excel')"
-                  :disabled="downloading.monthlyInvoices"
-                  class="p-2 text-green-600 hover:bg-green-50 rounded-full transition-colors"
-                >
-                  <i class="bi bi-file-excel" :class="{ 'animate-spin': downloading.monthlyInvoices === 'excel' }"></i>
-                </button>
+                
               </div>
             </div>
             
@@ -148,20 +104,7 @@
                 >
                   <i class="bi bi-file-pdf" :class="{ 'animate-spin': downloading.allInvoices === 'pdf' }"></i>
                 </button>
-                <button
-                  @click="downloadReport('all-invoices', 'excel')"
-                  :disabled="downloading.allInvoices"
-                  class="p-2 text-green-600 hover:bg-green-50 rounded-full transition-colors"
-                >
-                  <i class="bi bi-file-excel" :class="{ 'animate-spin': downloading.allInvoices === 'excel' }"></i>
-                </button>
-                <button
-                  @click="downloadReport('all-invoices', 'csv')"
-                  :disabled="downloading.allInvoices"
-                  class="p-2 text-blue-600 hover:bg-blue-50 rounded-full transition-colors"
-                >
-                  <i class="bi bi-filetype-csv" :class="{ 'animate-spin': downloading.allInvoices === 'csv' }"></i>
-                </button>
+            
               </div>
             </div>
           </div>
@@ -207,13 +150,7 @@
                 >
                   <i class="bi bi-file-pdf" :class="{ 'animate-spin': downloading.monthlyRevenue === 'pdf' }"></i>
                 </button>
-                <button
-                  @click="downloadReport('monthly-revenue', 'excel')"
-                  :disabled="downloading.monthlyRevenue"
-                  class="p-2 text-green-600 hover:bg-green-50 rounded-full transition-colors"
-                >
-                  <i class="bi bi-file-excel" :class="{ 'animate-spin': downloading.monthlyRevenue === 'excel' }"></i>
-                </button>
+                
               </div>
             </div>
             
@@ -230,13 +167,7 @@
                 >
                   <i class="bi bi-file-pdf" :class="{ 'animate-spin': downloading.annualReport === 'pdf' }"></i>
                 </button>
-                <button
-                  @click="downloadReport('annual-report', 'excel')"
-                  :disabled="downloading.annualReport"
-                  class="p-2 text-green-600 hover:bg-green-50 rounded-full transition-colors"
-                >
-                  <i class="bi bi-file-excel" :class="{ 'animate-spin': downloading.annualReport === 'excel' }"></i>
-                </button>
+                
               </div>
             </div>
           </div>
@@ -307,14 +238,7 @@
             <i class="bi bi-file-pdf mr-2" :class="{ 'animate-spin': generatingCustom === 'pdf' }"></i>
             Generar PDF
           </button>
-          <button
-            @click="generateCustomReport('excel')"
-            :disabled="!customReport.type || generatingCustom"
-            class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <i class="bi bi-file-excel mr-2" :class="{ 'animate-spin': generatingCustom === 'excel' }"></i>
-            Generar Excel
-          </button>
+          
         </div>
       </div>
     </div>
@@ -444,18 +368,39 @@ export default {
     const downloadReport = async (reportType, format) => {
       const downloadKey = reportType.replace('-', '')
       downloading.value[downloadKey] = format
-      
+
+      // Solo permitir PDF
+      if (format !== 'pdf') {
+        showNotification('Solo disponible en PDF', 'error')
+        downloading.value[downloadKey] = null
+        return
+      }
+
+      // Mapear el tipo de reporte al endpoint
+      const endpoints = {
+        users: '/admin/reportes/usuarios-completos/pdf',
+        'active-users': '/admin/reportes/usuarios-activos/pdf',
+        'monthly-invoices': '/admin/reportes/facturas-mes/pdf',
+        'all-invoices': '/admin/reportes/todas-facturas/pdf',
+        'monthly-revenue': '/admin/reportes/ingresos-mensuales/pdf',
+        'annual-report': '/admin/reportes/reporte-anual/pdf'
+      }
+      const url = endpoints[reportType]
+      if (!url) {
+        showNotification('Reporte no disponible', 'error')
+        downloading.value[downloadKey] = null
+        return
+      }
       try {
-        // Simulate download process
-        await new Promise(resolve => setTimeout(resolve, 2000))
-        
-        // TODO: Replace with actual API call
-        console.log(`Downloading ${reportType} report in ${format} format`)
-        
-        // Simulate file download
-        const fileName = `${reportType}-${new Date().toISOString().split('T')[0]}.${format}`
-        showNotification(`Descargando ${fileName}`, 'success')
-        
+        const response = await api.get(url, { responseType: 'blob' })
+        const blob = new Blob([response.data], { type: 'application/pdf' })
+        const link = document.createElement('a')
+        link.href = window.URL.createObjectURL(blob)
+        link.download = `${reportType}-${new Date().toISOString().split('T')[0]}.pdf`
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        showNotification('Descarga iniciada', 'success')
       } catch (error) {
         console.error('Error downloading report:', error)
         showNotification('Error al descargar el reporte', 'error')
@@ -465,37 +410,57 @@ export default {
     }
     
     const generateCustomReport = async (format) => {
-      generatingCustom.value = format
-      
+      generatingCustom.value = format;
       try {
-        // TODO: Replace with actual API call
-        const reportData = {
-          ...customReport.value,
-          format
+        let endpoint = '';
+        switch (customReport.value.type) {
+          case 'users':
+            endpoint = '/admin/reportes/usuarios-completos/pdf';
+            break;
+          case 'invoices':
+            endpoint = '/admin/reportes/todas-facturas/pdf';
+            break;
+          case 'revenue':
+            endpoint = '/admin/reportes/ingresos-mensuales/pdf';
+            break;
+          case 'clients':
+            endpoint = '/admin/reportes/clientes/pdf';
+            break;
+          default:
+            showNotification('Tipo de reporte no soportado', 'error');
+            generatingCustom.value = null;
+            return;
         }
-        
-        // Simulate generation process
-        await new Promise(resolve => setTimeout(resolve, 3000))
-        
-        console.log('Generating custom report:', reportData)
-        
-        // Add to history
+        const params = {
+          date_from: customReport.value.date_from,
+          date_to: customReport.value.date_to
+        };
+        const response = await api.get(endpoint, {
+          params,
+          responseType: 'blob'
+        });
+        const blob = new Blob([response.data], { type: 'application/pdf' });
+        const link = document.createElement('a');
+        link.href = window.URL.createObjectURL(blob);
+        link.download = `${customReport.value.type}-custom-report.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        // Agregar al historial
         const newReport = {
           id: Date.now(),
           name: `Reporte ${customReport.value.type} - ${new Date().toLocaleDateString()}`,
           type: customReport.value.type,
           format,
           created_at: new Date().toISOString()
-        }
-        reportHistory.value.unshift(newReport)
-        
-        showNotification('Reporte generado exitosamente', 'success')
-        
+        };
+        reportHistory.value.unshift(newReport);
+        showNotification('Reporte generado y descargado', 'success');
       } catch (error) {
-        console.error('Error generating custom report:', error)
-        showNotification('Error al generar el reporte', 'error')
+        console.error('Error generando reporte personalizado:', error);
+        showNotification('Error al generar el reporte', 'error');
       } finally {
-        generatingCustom.value = null
+        generatingCustom.value = null;
       }
     }
     

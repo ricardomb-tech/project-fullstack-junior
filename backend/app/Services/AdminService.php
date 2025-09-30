@@ -25,10 +25,10 @@ class AdminService
                 ->count(),
             'monthly_invoices' => Invoice::where('created_at', '>=', $currentMonth)->count(),
             'yearly_invoices' => Invoice::where('created_at', '>=', $currentYear)->count(),
-            'total_revenue' => Invoice::where('status', 'paid')->sum('total'),
+            'total_revenue' => Invoice::where('status', 'paid')->sum('total_amount'),
             'monthly_revenue' => Invoice::where('status', 'paid')
                 ->where('created_at', '>=', $currentMonth)
-                ->sum('total'),
+                ->sum('total_amount'),
             'pending_invoices' => Invoice::where('status', 'pending')->count(),
             'overdue_invoices' => Invoice::where('status', 'overdue')->count(),
         ];
@@ -97,7 +97,7 @@ class AdminService
             ->select(
                 DB::raw('YEAR(created_at) as year'),
                 DB::raw('MONTH(created_at) as month'),
-                DB::raw('SUM(total) as revenue'),
+                DB::raw('SUM(total_amount) as revenue'),
                 DB::raw('COUNT(*) as invoices_count')
             )
             ->groupBy('year', 'month')

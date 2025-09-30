@@ -38,6 +38,8 @@ api.interceptors.response.use(
           // Token expired or invalid
           localStorage.removeItem('auth_token')
           localStorage.removeItem('user')
+          // Mostrar mensaje antes de redirigir
+          alert('Tu sesión ha expirado. Por favor inicia sesión nuevamente.')
           if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
             window.location.href = '/login'
           }

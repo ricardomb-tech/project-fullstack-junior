@@ -53,18 +53,18 @@ class RolesAndPermissionsSeeder extends Seeder
         ];
 
         foreach ($permissions as $permission) {
-            Permission::create(['name' => $permission]);
+            Permission::firstOrCreate(['name' => $permission]);
         }
 
         // Create roles and assign permissions
 
         // Super Admin - has all permissions
-        $superAdmin = Role::create(['name' => 'super-admin']);
-        $superAdmin->givePermissionTo(Permission::all());
+    $superAdmin = Role::firstOrCreate(['name' => 'super-admin']);
+    $superAdmin->givePermissionTo(Permission::all());
 
-        // Admin - has most permissions except super admin stuff
-        $admin = Role::create(['name' => 'admin']);
-        $admin->givePermissionTo([
+    // Admin - has most permissions except super admin stuff
+    $admin = Role::firstOrCreate(['name' => 'admin']);
+    $admin->givePermissionTo([
             'view-users', 'create-users', 'edit-users', 'manage-users',
             'view-clients', 'create-clients', 'edit-clients', 'delete-clients', 'manage-clients',
             'view-invoices', 'create-invoices', 'edit-invoices', 'delete-invoices', 'manage-invoices',
@@ -73,8 +73,8 @@ class RolesAndPermissionsSeeder extends Seeder
         ]);
 
         // Manager - can manage clients and invoices
-        $manager = Role::create(['name' => 'manager']);
-        $manager->givePermissionTo([
+    $manager = Role::firstOrCreate(['name' => 'manager']);
+    $manager->givePermissionTo([
             'view-clients', 'create-clients', 'edit-clients', 'manage-clients',
             'view-invoices', 'create-invoices', 'edit-invoices', 'manage-invoices',
             'change-invoice-status', 'view-invoice-statistics',
@@ -82,8 +82,8 @@ class RolesAndPermissionsSeeder extends Seeder
         ]);
 
         // User - basic permissions
-        $user = Role::create(['name' => 'user']);
-        $user->givePermissionTo([
+    $user = Role::firstOrCreate(['name' => 'user']);
+    $user->givePermissionTo([
             'view-clients', 'create-clients', 'edit-clients',
             'view-invoices', 'create-invoices', 'edit-invoices',
             'view-dashboard', 'view-statistics',

@@ -43,6 +43,15 @@
             <i class="bi bi-check-circle mr-2"></i>
             Marcar como Pagada
           </button>
+          <button
+            v-if="user?.role === 'admin'"
+            @click="deleteInvoice"
+            :disabled="loading"
+            class="inline-flex items-center px-4 py-2 border border-red-300 rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50"
+          >
+            <i class="bi bi-trash mr-2"></i>
+            Eliminar Factura
+          </button>
         </div>
       </div>
     </div>
@@ -435,6 +444,24 @@ export default {
       }
     }
     
+    const deleteInvoice = async () => {
+      if (!confirm('¿Está seguro de eliminar esta factura?')) return;
+      try {
+        loading.value = true;
+        await invoiceService.delete(invoiceId.value);
+        successMessage.value = 'Factura eliminada exitosamente';
+        setTimeout(() => {
+          successMessage.value = '';
+          router.push('/admin/invoices');
+        }, 1500);
+      } catch (err) {
+        console.error('Error eliminando factura:', err);
+        error.value = 'Error al eliminar la factura';
+      } finally {
+        loading.value = false;
+      }
+    }
+    
     onMounted(() => {
       loadInvoice()
     })
@@ -456,7 +483,8 @@ export default {
       getStatusText,
       calculateSubtotal,
       markAsPaid,
-      downloadPDF
+      downloadPDF,
+      deleteInvoice
     }
   }
 }

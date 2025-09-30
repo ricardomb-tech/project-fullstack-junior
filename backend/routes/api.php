@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Http\Controllers\Api\AdminController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\RoleDashboardController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\ReportController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -47,7 +49,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/clients-active', [ClientController::class, 'active']);
 
     // Invoice routes
-    Route::apiResource('invoices', InvoiceController::class);
+    Route::apiResource('invoices', InvoiceController::class)->except(['destroy']);
+    Route::middleware(['user.role:admin'])->delete('invoices/{invoice}', [InvoiceController::class, 'destroy']);
     Route::get('/invoices/{invoice}/edit-permissions', [InvoiceController::class, 'getEditPermissions']);
     Route::post('/invoices/{invoice}/change-status', [InvoiceController::class, 'changeStatus']);
     Route::post('/invoices/{invoice}/mark-as-paid', [InvoiceController::class, 'markAsPaid']);
@@ -58,6 +61,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // PDF routes
     Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf']);
     Route::get('/invoices/{invoice}/pdf-preview', [InvoiceController::class, 'previewPdf']);
+
 
     // ===== RUTAS POR ROLES =====
 
@@ -120,4 +124,21 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/profile', [AuthController::class, 'updateProfile']);
         Route::post('/request-role-change', [AuthController::class, 'requestRoleChange']);
     });
+});
+
+// Rutas para reportes PDF solo para administradores
+Route::middleware(['auth:sanctum', 'user.role:admin'])->prefix('admin')->group(function () {
+    Route::get('/reportes/usuarios-completos/pdf', [ReportController::class, 'usuariosCompletosPdf']);
+    Route::get('/reportes/usuarios-activos/pdf', [ReportController::class, 'usuariosActivosPdf']);
+    Route::get('/reportes/facturas-mes/pdf', [ReportController::class, 'facturasMesPdf']);
+    Route::get('/reportes/todas-facturas/pdf', [ReportController::class, 'todasFacturasPdf']);
+    Route::get('/reportes/ingresos-mensuales/pdf', [ReportController::class, 'ingresosMensualesPdf']);
+    Route::get('/reportes/reporte-anual/pdf', [ReportController::class, 'reporteAnualPdf']);
+});
+
+// Rutas para gestión de solicitudes de usuarios
+Route::middleware(['auth:sanctum', 'user.role:admin'])->prefix('admin')->group(function () {
+    Route::get('/user-requests', [AdminController::class, 'getPendingUsers']);
+    Route::post('/user-requests/{user}/approve', [AdminController::class, 'approveUser']);
+    Route::post('/user-requests/{user}/reject', [AdminController::class, 'rejectUser']);
 });

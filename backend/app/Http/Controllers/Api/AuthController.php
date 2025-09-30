@@ -28,12 +28,12 @@ class AuthController extends Controller
     {
         try {
             $userData = $request->validated();
+            // El usuario se crea como inactivo
+            $userData['is_active'] = false;
             $user = $this->userService->create($userData);
 
-            $token = $user->createToken('auth_token', ['*'], now()->addDays(30))->plainTextToken;
-
             return response()->json([
-                'message' => 'Usuario registrado exitosamente',
+                'message' => 'Usuario registrado exitosamente. Debe esperar la aprobación del administrador.',
                 'data' => [
                     'user' => [
                         'id' => $user->id,
@@ -41,8 +41,7 @@ class AuthController extends Controller
                         'email' => $user->email,
                         'role' => $user->role,
                         'is_active' => $user->is_active,
-                    ],
-                    'token' => $token,
+                    ]
                 ]
             ], 201);
         } catch (\Exception $e) {
@@ -61,7 +60,10 @@ class AuthController extends Controller
         try {
             $credentials = $request->only('email', 'password');
 
+            \Log::info('Intento de login', ['email' => $credentials['email']]);
+
             if (!Auth::attempt($credentials)) {
+                \Log::warning('Login fallido: credenciales incorrectas', ['email' => $credentials['email']]);
                 return response()->json([
                     'message' => 'Credenciales inválidas',
                     'errors' => ['email' => ['Las credenciales proporcionadas son incorrectas.']]
@@ -71,6 +73,7 @@ class AuthController extends Controller
             $user = Auth::user();
 
             if (!$user->is_active) {
+                \Log::warning('Login fallido: cuenta inactiva', ['email' => $user->email, 'id' => $user->id]);
                 Auth::logout();
                 return response()->json([
                     'message' => 'Cuenta inactiva',
@@ -82,6 +85,8 @@ class AuthController extends Controller
             $user->tokens()->delete();
 
             $token = $user->createToken('auth_token', ['*'], now()->addDays(30))->plainTextToken;
+
+            \Log::info('Login exitoso', ['email' => $user->email, 'id' => $user->id]);
 
             return response()->json([
                 'message' => 'Inicio de sesión exitoso',
