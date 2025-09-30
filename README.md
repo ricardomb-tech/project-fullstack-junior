@@ -1,6 +1,10 @@
 # Sistema de Facturación - Aplicación Full Stack
 
-Un sistema completo de gestión de facturas y clientes construido con Laravel 11 (backend) y Vue 3 (frontend). Esta aplicación ofrece operaciones CRUD completas para gestionar clientes, facturas y usuarios con control de acceso basado en roles.
+## Licencia y uso legal
+
+Este proyecto está protegido bajo la licencia CC BY-NC-SA 4.0. El uso comercial está estrictamente prohibido salvo autorización expresa del autor (Rik4rd0). Para cualquier uso comercial, contacte previamente al autor.
+
+Un sistema completo de gestión de facturas y clientes construido con Laravel 12 (backend) y Vue 3 (frontend). Esta aplicación ofrece operaciones CRUD completas para gestionar clientes, facturas y usuarios con control de acceso basado en roles.
 
 ## 🚀 Características Principales
 
@@ -54,34 +58,64 @@ Un sistema completo de gestión de facturas y clientes construido con Laravel 11
 ## 📁 Project Structure
 
 ```
-billing-system/
-├── backend/                    # Laravel API backend
+prueba-tecnica-igmcolombia-fullstack-junior/
+├── backend/                       # API y lógica de negocio (Laravel)
 │   ├── app/
+│   │   ├── Console/Commands/      # Comandos Artisan personalizados
+│   │   ├── Events/                # Eventos del sistema
 │   │   ├── Http/
-│   │   │   ├── Controllers/Api/    # API controllers
-│   │   │   └── Requests/          # Form request validation
-│   │   ├── Models/                # Eloquent models
-│   │   └── Services/              # Business logic layer
+│   │   │   ├── Controllers/       # Controladores API y web
+│   │   │   ├── Middleware/        # Middlewares personalizados
+│   │   │   └── Requests/          # Validaciones de formularios
+│   │   ├── Listeners/             # Listeners para eventos
+│   │   ├── Models/                # Modelos Eloquent (User, Client, Invoice...)
+│   │   ├── Providers/             # Service Providers
+│   │   ├── Repositories/          # Repositorios y contratos
+│   │   └── Services/              # Lógica de negocio (servicios)
+│   ├── bootstrap/                 # Bootstrap y caché
+│   ├── config/                    # Configuración del sistema
 │   ├── database/
-│   │   ├── migrations/            # Database migrations
-│   │   └── seeders/               # Database seeders
-│   └── routes/
-│       └── api.php                # API routes
-└── frontend/                   # Vue 3 SPA frontend
-    ├── src/
-    │   ├── components/            # Reusable Vue components
-    │   ├── views/                 # Page components
-    │   ├── stores/                # Pinia stores
-    │   ├── router/                # Vue Router configuration
-    │   ├── services/              # API service layer
-    │   └── assets/                # Static assets and styles
-    └── public/                    # Public assets
+│   │   ├── factories/             # Factories para tests
+│   │   ├── migrations/            # Migraciones de base de datos
+│   │   └── seeders/               # Seeders de datos
+│   ├── public/                    # Archivos públicos (index.php, imágenes)
+│   ├── resources/
+│   │   ├── css/                   # Estilos
+│   │   ├── js/                    # Scripts
+│   │   └── views/                 # Vistas Blade
+│   ├── routes/
+│   │   ├── api.php                # Rutas API
+│   │   ├── console.php            # Rutas de consola
+│   │   └── web.php                # Rutas web
+│   ├── storage/                   # Archivos y logs
+│   ├── tests/                     # Pruebas unitarias y funcionales
+│   └── vendor/                    # Dependencias Composer
+├── frontend/                      # Aplicación SPA (Vue 3)
+│   ├── src/
+│   │   ├── assets/                # Imágenes y estilos
+│   │   ├── components/            # Componentes Vue reutilizables
+│   │   ├── composables/           # Composables Vue
+│   │   ├── router/                # Configuración de rutas
+│   │   ├── services/              # Servicios para API
+│   │   ├── stores/                # Pinia stores (estado)
+│   │   ├── utils/                 # Utilidades
+│   │   └── views/                 # Vistas principales
+│   ├── public/                    # Archivos públicos
+│   ├── index.html                 # Entrada principal
+│   ├── package.json               # Dependencias npm
+│   ├── postcss.config.js          # Configuración PostCSS
+│   ├── tailwind.config.js         # Configuración Tailwind
+│   └── vite.config.js             # Configuración Vite
+├── LICENSE                        # Licencia
+├── README.md                      # Documentación principal
+├── setup.bat                      # Script de setup Windows
+├── setup.sh                       # Script de setup Linux/Mac
 ```
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- PHP 8.3 or higher
+- PHP 8.2 or higher
 - Composer
 - Node.js 18+ and npm
 - SQLite (for development)
@@ -257,9 +291,6 @@ npm run build
 - **Authentication**: Secure token-based authentication system
 - **Role Management**: Admin and user role-based access control
 
-## 📱 Screenshots
-
-![Dashboard](https://github.com/user-attachments/assets/b49c2e49-7d58-4686-a941-3f67ea97d12e)
 
 ## 🤝 Contributing
 
@@ -279,4 +310,86 @@ For support and questions, please open an issue in the GitHub repository.
 
 ---
 
-**Built with ❤️ using Laravel 12 and Vue 3**
+## Lógica de negocio: Roles y permisos (sin incluir contador ni cliente)
+
+### Administrador
+- Acceso total al sistema excepto funciones de super admin.
+- Puede gestionar usuarios: crear, editar, eliminar, activar/desactivar, cambiar roles.
+- Aprueba o rechaza solicitudes de cambio de rol (por ejemplo, empleados que solicitan ser admin).
+- Gestiona la configuración del sistema.
+- Accede a todos los reportes y estadísticas.
+- Puede ver, crear, editar, eliminar y exportar facturas y clientes.
+- Cambia el estado de las facturas.
+- Accede al dashboard administrativo con métricas globales.
+
+### Empleado
+- Acceso al panel de empleado.
+- Puede crear y editar facturas propias.
+- Gestiona clientes (crear, editar, ver).
+- Ve estadísticas de ventas y reportes básicos.
+- Solo puede ver y modificar sus propias facturas.
+- No puede gestionar usuarios ni configuración del sistema.
+
+---
+
+## Documentación del proyecto
+
+### Estructura
+
+- **Backend:** Laravel 12, PostgreSQL, Redis, API REST, roles y permisos con Spatie.
+- **Frontend:** Vue 3 + Vite, TailwindCSS, consumo de API REST.
+
+### Variables de entorno principales
+
+#### Backend (`.env`)
+- `DB_CONNECTION=pgsql`
+- `DB_HOST=127.0.0.1`
+- `DB_PORT=5432`
+- `DB_DATABASE=billing_db`
+- `DB_USERNAME=postgres`
+- `DB_PASSWORD=tu_password`
+- `CACHE_DRIVER=redis`
+- `REDIS_HOST=127.0.0.1`
+- `REDIS_PORT=6379`
+- `SANCTUM_STATEFUL_DOMAINS=localhost:5173`
+
+#### Frontend
+- No requiere variables especiales por defecto, pero puede usar `VITE_API_URL` para apuntar al backend.
+
+### Cómo arrancar y probar el proyecto
+
+#### 1. Backend
+
+```bash
+cd backend
+cp .env.example .env
+# Edita .env con tus credenciales
+composer install
+php artisan migrate --seed
+php artisan serve --port=8001
+```
+
+#### 2. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+#### 3. Acceso
+
+- Backend: http://localhost:8001
+- Frontend: http://localhost:5173
+
+#### 4. Usuarios de prueba
+
+- **Administrador:** admin@igmcolombia.com / Admin123!
+- **Empleado:** empleado@igmcolombia.com / Empleado123!
+
+### Construcción
+
+- **Backend:** Arquitectura por servicios y repositorios, autenticación con Sanctum, roles y permisos con Spatie, cache con Redis.
+- **Frontend:** SPA con Vue 3, rutas protegidas por roles, consumo de API REST.
+
+---
