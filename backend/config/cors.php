@@ -21,6 +21,8 @@ return [
     'allowed_origins' => [
         'https://prueba-tecnica-igmcolombia-fullstack-junior-fq6r9egzk.vercel.app',
         'https://prueba-tecnica-igmcolombia-fullstac.vercel.app',
+        'https://prueba-tecnica-igmcolombia-fullsta-git-f115e3-rik4rd0s-projects.vercel.app',
+        'https://prueba-tecnica-igmcolombia-fullstack-junior-6d8i3cv2a.vercel.app',
     ],
 
     'allowed_origins_patterns' => [],
