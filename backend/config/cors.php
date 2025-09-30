@@ -1,7 +1,6 @@
 <?php
 
 return [
-
     /*
     |--------------------------------------------------------------------------
     | Cross-Origin Resource Sharing (CORS) Configuration
@@ -19,7 +18,10 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['https://tu-frontend.vercel.app'],
+    'allowed_origins' => [
+        'https://prueba-tecnica-igmcolombia-fullstack-junior-fq6r9egzk.vercel.app',
+        'https://prueba-tecnica-igmcolombia-fullstac.vercel.app',
+    ],
 
     'allowed_origins_patterns' => [],
 
@@ -30,5 +32,4 @@ return [
     'max_age' => 0,
 
     'supports_credentials' => false,
-
 ];

@@ -1,13 +1,16 @@
 version: '3.8'
+
 services:
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
-      - "8000:80"
-    volumes:
-      - .:/var/www/html
+      - "8000:8000"
     environment:
+      - DB_CONNECTION=pgsql
       - DB_HOST=db
+      - DB_PORT=5432
       - DB_DATABASE=laravel
       - DB_USERNAME=laravel
       - DB_PASSWORD=secret
@@ -15,16 +18,15 @@ services:
       - db
 
   db:
-    image: mysql:8.0
+    image: postgres:15
     environment:
-      MYSQL_DATABASE: laravel
-      MYSQL_USER: laravel
-      MYSQL_PASSWORD: secret
-      MYSQL_ROOT_PASSWORD: root
+      POSTGRES_DB: laravel
+      POSTGRES_USER: laravel
+      POSTGRES_PASSWORD: secret
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - dbdata:/var/lib/mysql
+      - db_data:/var/lib/postgresql/data
 
 volumes:
-  dbdata:
+  db_data:

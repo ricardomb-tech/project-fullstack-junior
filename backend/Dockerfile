@@ -1,6 +1,8 @@
-FROM php:8.2-apache
+FROM php:8.2-fpm
 
-# Instala extensiones necesarias
+WORKDIR /var/www
+
+# Instala dependencias del sistema y extensiones necesarias para PostgreSQL
 RUN apt-get update && apt-get install -y \
     libpng-dev \
     libonig-dev \
@@ -8,24 +10,24 @@ RUN apt-get update && apt-get install -y \
     zip \
     unzip \
     git \
-    && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd
+    curl \
+    libpq-dev \
+    && docker-php-ext-install pdo pdo_pgsql
 
 # Instala Composer
-COPY --from=composer:2.6 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2.5 /usr/bin/composer /usr/bin/composer
 
-# Copia el código de la app
-COPY . /var/www/html
+# Copia composer.lock y composer.json primero para aprovechar la cache
+COPY composer.lock composer.json ./
+RUN composer install --optimize-autoloader --no-dev
 
-# Da permisos a storage y bootstrap/cache
-RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+# Copia el resto del código
+COPY . /var/www
 
-# Habilita mod_rewrite
-RUN a2enmod rewrite
+# Permisos para Laravel
+RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache || true
+RUN chown -R www-data:www-data /var/www
 
-# Configura el DocumentRoot
-ENV APACHE_DOCUMENT_ROOT /var/www/html/public
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
+EXPOSE 8000
 
-EXPOSE 80
-
-CMD ["apache2-foreground"]
+CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
