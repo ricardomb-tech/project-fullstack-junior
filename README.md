@@ -8,7 +8,7 @@ Un sistema completo de gestión de facturas y clientes construido con Laravel 12
 
 ## 🚀 Características Principales
 
-### Backend (Laravel 11 + Sanctum)
+### Backend (Laravel 12 + Sanctum)
 - **Autenticación y Autorización**: Laravel Sanctum para autenticación por tokens API
 - **API RESTful Completa**: 34 endpoints con códigos de estado HTTP apropiados
 - **Arquitectura Modular**: Repository Pattern + Service Layer + Form Requests
@@ -43,7 +43,7 @@ Un sistema completo de gestión de facturas y clientes construido con Laravel 12
 ### Backend
 - **Laravel 12**: Latest PHP framework with robust features
 - **Laravel Sanctum**: API authentication
-- **SQLite**: Lightweight database for development
+- **PosgreSQl**: Lightweight database for development
 - **PHP 8.3**: Modern PHP features and performance
 
 ### Frontend
